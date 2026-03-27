@@ -1,11 +1,11 @@
 export const SITE_CONFIG = {
-  name: 'VIX Technologies',
+  name: 'Vix Technologies',
   tagline: "Building tomorrow's digital ecosystem — one company at a time.",
   description:
-    'VIX Technologies Incorporation offers Software Development, Data Intelligence, and AI/ML solutions for businesses across East Africa and beyond.',
+    'Vix Technologies Incorporation offers Software Development, Data Intelligence, and AI/ML solutions for businesses across East Africa and beyond.',
   url: 'https://vixtech.co.ke',
   location: 'Nairobi, Kenya',
-  founded: '2026',
+  founded: '2023',
   email: 'hello@vixtech.co.ke',
   phone: '+254 700 000 000',
 };
