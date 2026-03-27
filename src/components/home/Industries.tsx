@@ -149,12 +149,11 @@ export function Industries() {
           className="text-center mt-12"
         >
           <p className="text-gray-400 text-sm">
-            Don't see your industry?{' '}
-            
-              href="/contact"
+            Don&apos;t see your industry?{' '}
+            <a href="/contact"
               className="text-primary font-medium hover:underline"
             >
-              Let's talk — we build for any domain.
+              Let&apos;s talk — we build for any domain.
             </a>
           </p>
         </motion.div>

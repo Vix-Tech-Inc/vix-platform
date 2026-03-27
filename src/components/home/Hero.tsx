@@ -56,7 +56,7 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight"
           >
-            Building Tomorrow&qpos;s{' '}
+            Building Tomorrow&apos;s{' '}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-blue-400">
               Digital Ecosystem
             </span>
@@ -134,7 +134,7 @@ export function Hero() {
       </Container>
 
       {/* Bottom fade */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-white to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 h-32 bg-linear-to-t from-white to-transparent" />
     </section>
   );
 }

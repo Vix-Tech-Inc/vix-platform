@@ -109,7 +109,7 @@ export function WhyVix() {
             className="text-gray-400 text-lg max-w-2xl mx-auto"
           >
             We combine technical excellence with genuine partnership to deliver
-            solutions that don't just work today — they grow with your business
+            solutions that don`&apos;`t just work today — they grow with your business
             tomorrow.
           </motion.p>
         </div>
@@ -158,7 +158,7 @@ export function WhyVix() {
             Join the growing list of businesses transforming with VIX
             Technologies.
           </p>
-          
+          <a
             href="/contact"
             className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-primary text-white font-semibold hover:bg-primary-600 transition-colors"
           >
