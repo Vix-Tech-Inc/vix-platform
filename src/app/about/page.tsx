@@ -13,9 +13,9 @@ import {
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'About VIX Technologies',
+  title: 'About Vix Technologies',
   description:
-    'Learn about VIX Technologies — our mission, vision, values, and the team building the future of technology in East Africa.',
+    'Learn about Vix Technologies — our mission, vision, values, and the team building the future of technology in East Africa.',
 };
 
 const values = [
@@ -55,12 +55,12 @@ const values = [
 
 const milestones = [
   {
-    year: '2026',
-    title: 'VIX Technologies Founded',
+    year: '2023',
+    title: 'Vix Technologies Founded',
     description: 'Incorporated in Nairobi, Kenya with a vision to build a world-class technology company from East Africa.',
   },
   {
-    year: '2026',
+    year: '2024',
     title: 'AI Platform Launch',
     description: 'Launched our AI-powered client platform — the most advanced technology services portal in East Africa.',
   },
@@ -123,7 +123,7 @@ export default function AboutPage() {
             <h1 className="text-5xl md:text-6xl font-bold text-white mb-6 leading-tight">
               We Are{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-purple-400">
-                VIX Technologies
+                Vix Technologies
               </span>
             </h1>
             <p className="text-xl text-gray-400 leading-relaxed">
@@ -217,7 +217,7 @@ export default function AboutPage() {
               Our Three Companies
             </h2>
             <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-              VIX Technologies is a holding company with three specialized
+              Vix Technologies is a holding company with three specialized
               subsidiaries — each focused on a different dimension of
               digital transformation.
             </p>
@@ -263,7 +263,7 @@ export default function AboutPage() {
               Our Journey
             </h2>
             <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-              From founding to the future — the VIX Technologies roadmap.
+              From founding to the future — the Vix Technologies roadmap.
             </p>
           </div>
           <div className="max-w-3xl mx-auto">
