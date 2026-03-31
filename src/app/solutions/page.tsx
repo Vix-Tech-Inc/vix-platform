@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Solutions',
-  description: 'Explore VIX Technologies three core service offerings.',
+  description: 'Explore Vix Technologies three core service offerings.',
 };
 
 const solutions = [
