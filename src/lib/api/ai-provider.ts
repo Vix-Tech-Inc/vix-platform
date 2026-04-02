@@ -82,11 +82,19 @@ async function claudeChat(messages: AIMessage[]): Promise<AIResponse> {
   const Anthropic = (await import('@anthropic-ai/sdk')).default;
   const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
+  // Filter out system messages — Anthropic handles system via the `system` param
+  const anthropicMessages = messages
+    .filter((m) => m.role !== 'system')
+    .map((m) => ({
+      role: m.role as 'user' | 'assistant',
+      content: m.content,
+    }));
+
   const response = await anthropic.messages.create({
     model: 'claude-sonnet-4-20250514',
     max_tokens: 500,
     system: VIX_SYSTEM_PROMPT,
-    messages,
+    messages: anthropicMessages,
   });
 
   return {
@@ -119,7 +127,7 @@ async function openaiChat(messages: AIMessage[]): Promise<AIResponse> {
 // ─── Mock Provider ────────────────────────────────────────────
 const mockResponses = [
   "Hi! I'm Vix, your AI assistant from Vix Technologies. We specialize in Software Development, Data Analytics, and AI solutions. How can I help you today?",
-  "Great question! VIX Technologies offers custom software development starting from $2,000. We build web apps, mobile apps, and system integrations. Would you like to discuss your specific project?",
+  "Great question! Vix Technologies offers custom software development starting from $2,000. We build web apps, mobile apps, and system integrations. Would you like to discuss your specific project?",
   "We'd love to help with that! Our team has expertise in React, Next.js, Node.js, Python, and cloud platforms like AWS and Azure. What kind of solution are you looking to build?",
   "For AI and machine learning projects, we work with cutting-edge tools including Claude, GPT-4, PyTorch, and TensorFlow. Our AI solutions start from $10,000. Shall I connect you with our AI specialist?",
   "Our data analytics service helps businesses unlock insights from their data. We build data warehouses, ETL pipelines, and real-time dashboards. Would you like to learn more?",
@@ -150,7 +158,7 @@ async function mockChat(messages: AIMessage[]): Promise<AIResponse> {
 
   if (lastMessage.includes('data') || lastMessage.includes('analytics') || lastMessage.includes('dashboard')) {
     return {
-      text: "VIX Data Intelligence helps businesses transform raw data into strategic insights. We build data warehouses, ETL pipelines, and real-time BI dashboards using BigQuery, Snowflake, Power BI, and Tableau. What data challenges are you facing?",
+      text: "Vix Data Intelligence helps businesses transform raw data into strategic insights. We build data warehouses, ETL pipelines, and real-time BI dashboards using BigQuery, Snowflake, Power BI, and Tableau. What data challenges are you facing?",
       provider: 'mock',
     };
   }
@@ -171,7 +179,7 @@ async function mockChat(messages: AIMessage[]): Promise<AIResponse> {
 
   if (lastMessage.includes('hello') || lastMessage.includes('hi') || lastMessage.includes('hey')) {
     return {
-      text: "Hi there! I'm Vix, your AI assistant for VIX Technologies. We help businesses across East Africa and beyond with Software Development, Data Analytics, and AI solutions. What can I help you with today?",
+      text: "Hi there! I'm Vix, your AI assistant for Vix Technologies. We help businesses across East Africa and beyond with Software Development, Data Analytics, and AI solutions. What can I help you with today?",
       provider: 'mock',
     };
   }
