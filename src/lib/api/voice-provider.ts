@@ -10,6 +10,60 @@ export type TTSOptions = {
 
 export type VoiceType = 'welcome' | 'technical';
 
+// ─── Web Speech API Types ─────────────────────────────────────
+export interface ISpeechRecognition extends EventTarget {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  maxAlternatives: number;
+  start(): void;
+  stop(): void;
+  abort(): void;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+}
+
+export interface ISpeechRecognitionConstructor {
+  new (): ISpeechRecognition;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition?: ISpeechRecognitionConstructor;
+    webkitSpeechRecognition?: ISpeechRecognitionConstructor;
+  }
+
+  // ─── Missing Web Speech API event types ──────────────────────
+  interface SpeechRecognitionEvent extends Event {
+    readonly resultIndex: number;
+    readonly results: SpeechRecognitionResultList;
+  }
+
+  interface SpeechRecognitionErrorEvent extends Event {
+    readonly error: string;
+    readonly message: string;
+  }
+
+  interface SpeechRecognitionResultList {
+    readonly length: number;
+    item(index: number): SpeechRecognitionResult;
+    [index: number]: SpeechRecognitionResult;
+  }
+
+  interface SpeechRecognitionResult {
+    readonly isFinal: boolean;
+    readonly length: number;
+    item(index: number): SpeechRecognitionAlternative;
+    [index: number]: SpeechRecognitionAlternative;
+  }
+
+  interface SpeechRecognitionAlternative {
+    readonly transcript: string;
+    readonly confidence: number;
+  }
+}
+
 // ─── Detect which voice to use based on message context ──────
 export function detectVoiceType(userMessage: string): VoiceType {
   const technicalKeywords = [
@@ -53,9 +107,9 @@ export async function browserTTS(options: TTSOptions): Promise<void> {
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(options.text);
-    utterance.rate = options.rate || 1;
-    utterance.pitch = options.pitch || 1;
-    utterance.lang = options.language || 'en-US';
+    utterance.rate = options.rate ?? 1;
+    utterance.pitch = options.pitch ?? 1;
+    utterance.lang = options.language ?? 'en-US';
 
     const voices = window.speechSynthesis.getVoices();
     const preferred = voices.find(
@@ -80,8 +134,7 @@ export function createBrowserSTT(): {
   isSupported: boolean;
 } {
   const SpeechRecognition =
-    (window as any).SpeechRecognition ||
-    (window as any).webkitSpeechRecognition;
+    window.SpeechRecognition ?? window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
     return { start: () => {}, stop: () => {}, isSupported: false };

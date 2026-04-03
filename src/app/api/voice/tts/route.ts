@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js';
+import type { Readable } from 'stream';
 
 const ttsSchema = z.object({
   text: z.string().min(1).max(2000),
@@ -13,21 +14,21 @@ const elevenlabs = new ElevenLabsClient({
 
 const VOICE_SETTINGS = {
   welcome: {
-    voiceId: process.env.ELEVENLABS_VOICE_WELCOME || 'GuflK5NRKwVLKwEeBYTy',
+    voiceId: process.env.ELEVENLABS_VOICE_WELCOME ?? 'GuflK5NRKwVLKwEeBYTy',
     settings: {
       stability: 0.4,
-      similarity_boost: 0.8,
+      similarityBoost: 0.8,   // ✅ camelCase — ElevenLabs JS SDK convention
       style: 0.5,
-      use_speaker_boost: true,
+      useSpeakerBoost: true,  // ✅ camelCase
     },
   },
   technical: {
-    voiceId: process.env.ELEVENLABS_VOICE_TECHNICAL || 'pNInz6obpgDQGcFmaJgB',
+    voiceId: process.env.ELEVENLABS_VOICE_TECHNICAL ?? 'pNInz6obpgDQGcFmaJgB',
     settings: {
       stability: 0.7,
-      similarity_boost: 0.75,
+      similarityBoost: 0.75,
       style: 0.2,
-      use_speaker_boost: true,
+      useSpeakerBoost: true,
     },
   },
 };
@@ -52,21 +53,25 @@ export async function POST(request: NextRequest) {
     }
 
     const { text, voiceType } = parsed.data;
-    const provider = process.env.VOICE_PROVIDER || 'browser';
+    const provider = process.env.VOICE_PROVIDER ?? 'browser';
 
     if (provider === 'elevenlabs' && process.env.ELEVENLABS_API_KEY) {
       const { voiceId, settings } = VOICE_SETTINGS[voiceType];
       const spokenText = cleanText(text);
 
+      // ✅ modelId (camelCase) — fixes "model_id does not exist" error
       const audioStream = await elevenlabs.textToSpeech.convert(voiceId, {
         text: spokenText,
-        model_id: 'eleven_flash_v2_5',
-        voice_settings: settings,
+        modelId: 'eleven_flash_v2_5',
+        voiceSettings: settings,
       });
 
+      // ✅ Cast to Node.js Readable — fixes the async iterator error.
+      // The ElevenLabs SDK returns a Node Readable in server environments,
+      // but its TS types may expose it as a browser ReadableStream.
       const chunks: Buffer[] = [];
-      for await (const chunk of audioStream) {
-        chunks.push(Buffer.from(chunk));
+      for await (const chunk of audioStream as unknown as Readable) {
+        chunks.push(Buffer.from(chunk as Uint8Array));
       }
       const audioBuffer = Buffer.concat(chunks);
 

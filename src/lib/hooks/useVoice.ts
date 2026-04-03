@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { useVoiceStore } from '@/lib/stores/voiceStore';
-import { browserTTS, cleanTextForSpeech, type VoiceType } from '@/lib/api/voice-provider';
+import {
+  browserTTS,
+  cleanTextForSpeech,
+  type VoiceType,
+  type ISpeechRecognition,
+} from '@/lib/api/voice-provider';
 
 export function useVoice() {
   const {
@@ -12,7 +17,7 @@ export function useVoice() {
     setAutoSpeak, setVolume, setRate, setActiveVoiceType,
   } = useVoiceStore();
 
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<ISpeechRecognition | null>(null);
   const isSpeakingRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -28,8 +33,7 @@ export function useVoice() {
   const initRecognition = useCallback(
     (onResult: (text: string) => void, onFinal: (text: string) => void) => {
       const SpeechRecognition =
-        (window as any).SpeechRecognition ||
-        (window as any).webkitSpeechRecognition;
+        window.SpeechRecognition ?? window.webkitSpeechRecognition;
 
       if (!SpeechRecognition) return null;
 
@@ -39,7 +43,7 @@ export function useVoice() {
       recognition.lang = 'en-US';
       recognition.maxAlternatives = 1;
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event: SpeechRecognitionEvent) => {
         let interim = '';
         let final = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -51,7 +55,7 @@ export function useVoice() {
         if (final) { setTranscript(final); onFinal(final); }
       };
 
-      recognition.onerror = (event: any) => {
+      recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
         console.error('STT error:', event.error);
         setRecording(false);
         setMode('off');
@@ -103,7 +107,7 @@ export function useVoice() {
         setMode('speaking');
         setActiveVoiceType(voiceType);
 
-        const provider = process.env.NEXT_PUBLIC_VOICE_PROVIDER || 'browser';
+        const provider = process.env.NEXT_PUBLIC_VOICE_PROVIDER ?? 'browser';
 
         if (provider === 'elevenlabs') {
           const response = await fetch('/api/voice/tts', {
@@ -140,7 +144,7 @@ export function useVoice() {
         console.error('TTS error:', error);
         try {
           await browserTTS({ text: cleanTextForSpeech(text, 300), rate });
-        } catch {}
+        } catch { /* silent fallback */ }
       } finally {
         if (process.env.NEXT_PUBLIC_VOICE_PROVIDER !== 'elevenlabs') {
           isSpeakingRef.current = false;
