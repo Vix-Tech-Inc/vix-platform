@@ -13,7 +13,7 @@ export type AIResponse = {
 };
 
 // ─── System Prompt ────────────────────────────────────────────
-export const VIX_SYSTEM_PROMPT = `You are Vix, an intelligent AI assistant for Vix Technologies Incorporation — a next-generation technology company based in Nairobi, Kenya.
+export const VIX_SYSTEM_PROMPT = `You are Amica, an intelligent AI assistant for Vix Technologies Incorporation — a next-generation technology company based in Nairobi, Kenya.
 
 ## About Vix Technologies
 Vix Technologies offers three core services:
@@ -126,13 +126,13 @@ async function openaiChat(messages: AIMessage[]): Promise<AIResponse> {
 
 // ─── Mock Provider ────────────────────────────────────────────
 const mockResponses = [
-  "Hi! I'm Vix, your AI assistant from Vix Technologies. We specialize in Software Development, Data Analytics, and AI solutions. How can I help you today?",
+  "Hi! I'm Amica, your AI assistant from Vix Technologies. We specialize in Software Development, Data Analytics, and AI solutions. How can I help you today?",
   "Great question! Vix Technologies offers custom software development starting from $2,000. We build web apps, mobile apps, and system integrations. Would you like to discuss your specific project?",
   "We'd love to help with that! Our team has expertise in React, Next.js, Node.js, Python, and cloud platforms like AWS and Azure. What kind of solution are you looking to build?",
   "For AI and machine learning projects, we work with cutting-edge tools including Claude, GPT-4, PyTorch, and TensorFlow. Our AI solutions start from $10,000. Shall I connect you with our AI specialist?",
   "Our data analytics service helps businesses unlock insights from their data. We build data warehouses, ETL pipelines, and real-time dashboards. Would you like to learn more?",
   "I'd recommend scheduling a free 30-minute consultation with our team. We can discuss your requirements, timeline, and budget in detail. You can reach us at hello@vixtech.co.ke or fill out our contact form.",
-  "VIX Technologies is based in Nairobi, Kenya, and we work with clients across East Africa and globally. We respond to all inquiries within 24 hours.",
+  "Vix Technologies is based in Nairobi, Kenya, and we work with clients across East Africa and globally. We respond to all inquiries within 24 hours.",
 ];
 
 async function mockChat(messages: AIMessage[]): Promise<AIResponse> {
