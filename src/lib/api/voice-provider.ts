@@ -1,5 +1,6 @@
 // ─── Voice Provider Abstraction ──────────────────────────────
-// Dual-voice system: Sarah (welcome) + Adam Stone (technical)
+// Amica (Marketing Strategist) → Sarah's voice — welcome + marketing
+// Nex (IT Technical Operations Specialist) → Adam's voice — deep technical
 
 export type TTSOptions = {
   text: string;
@@ -9,8 +10,79 @@ export type TTSOptions = {
 };
 
 export type VoiceType = 'welcome' | 'technical';
+export type AgentType = 'amica' | 'nex';
 
-// ─── Web Speech API Types ─────────────────────────────────────
+// ─── Agent persona definitions ────────────────────────────────
+export const AGENTS = {
+  amica: {
+    name: 'Amica',
+    title: 'Marketing Strategist',
+    voice: 'welcome' as VoiceType,
+  },
+  nex: {
+    name: 'Nex',
+    title: 'IT Technical Operations Specialist',
+    voice: 'technical' as VoiceType,
+  },
+} as const;
+
+// ─── Amica's opening greeting (spoken on first visit) ────────
+export const AMICA_GREETING =
+  "Hi there! I'm Amica, VIX Technologies' Marketing Strategist. " +
+  "Welcome to VIX — we build world-class digital products and AI-powered systems right here in East Africa. " +
+  "From mobile apps and custom software to data pipelines and cloud infrastructure — we turn bold ideas into real solutions. " +
+  "So, what brings you here today? Tell me what you're looking for and I'll make sure you get exactly the right help.";
+
+// ─── Amica hands off to Nex ───────────────────────────────────
+export const NEX_HANDOVER_MESSAGE =
+  "This is getting into some exciting technical territory! " +
+  "Let me bring in Nex — our IT Technical Operations Specialist — who'll give you the full picture. " +
+  "One moment...";
+
+// ─── Nex introduces himself after handover ───────────────────
+export const NEX_INTRO =
+  "Hey, I'm Nex. I handle the deep technical side at VIX. " +
+  "Architecture, infrastructure, integrations, data pipelines, AI systems — whatever you need to understand, I've got you. " +
+  "Let's dig in. What specifically would you like to explore?";
+
+// ─── Detect which agent should handle a message ──────────────
+export function detectAgent(
+  userMessage: string,
+  currentAgent: AgentType
+): AgentType {
+  const technicalTriggers = [
+    'architecture', 'infrastructure', 'database', 'api', 'backend',
+    'server', 'cloud', 'deploy', 'devops', 'pipeline', 'bigquery',
+    'snowflake', 'kubernetes', 'docker', 'microservices', 'schema',
+    'machine learning', 'ml model', 'neural', 'training', 'data model',
+    'authentication', 'security', 'encryption', 'ssl', 'oauth',
+    'react', 'nextjs', 'typescript', 'node', 'python', 'flutter',
+    'integration', 'webhook', 'rest', 'graphql', 'grpc',
+    'scalability', 'latency', 'throughput', 'load balancer',
+    'how does it work technically', 'technical details', 'under the hood',
+    'system design', 'tech stack', 'framework', 'library',
+  ];
+
+  const lowerMsg = userMessage.toLowerCase();
+  const isTechnical = technicalTriggers.some((kw) => lowerMsg.includes(kw));
+
+  // Once Nex is active, he stays for the rest of the conversation
+  if (currentAgent === 'nex') return 'nex';
+
+  return isTechnical ? 'nex' : 'amica';
+}
+
+// ─── Map agent to ElevenLabs voice type ──────────────────────
+export function agentToVoiceType(agent: AgentType): VoiceType {
+  return AGENTS[agent].voice;
+}
+
+// ─── Legacy helper (used in ChatWidget auto-speak) ───────────
+export function detectVoiceType(userMessage: string): VoiceType {
+  return agentToVoiceType(detectAgent(userMessage, 'amica'));
+}
+
+// ─── Web Speech API Types (missing from TS default DOM lib) ──
 export interface ISpeechRecognition extends EventTarget {
   continuous: boolean;
   interimResults: boolean;
@@ -34,7 +106,6 @@ declare global {
     webkitSpeechRecognition?: ISpeechRecognitionConstructor;
   }
 
-  // ─── Missing Web Speech API event types ──────────────────────
   interface SpeechRecognitionEvent extends Event {
     readonly resultIndex: number;
     readonly results: SpeechRecognitionResultList;
@@ -62,27 +133,6 @@ declare global {
     readonly transcript: string;
     readonly confidence: number;
   }
-}
-
-// ─── Detect which voice to use based on message context ──────
-export function detectVoiceType(userMessage: string): VoiceType {
-  const technicalKeywords = [
-    'how does', 'tell me more', 'explain', 'architecture',
-    'technology', 'stack', 'build', 'develop', 'project',
-    'pricing', 'cost', 'timeline', 'api', 'database',
-    'react', 'nextjs', 'python', 'ml', 'ai model',
-    'integration', 'deploy', 'infrastructure', 'cloud',
-    'bigquery', 'snowflake', 'flutter', 'mobile', 'backend',
-    'node', 'typescript', 'server', 'hosting', 'devops',
-    'machine learning', 'data', 'analytics', 'pipeline',
-  ];
-
-  const lowerMessage = userMessage.toLowerCase();
-  const isTechnical = technicalKeywords.some((kw) =>
-    lowerMessage.includes(kw)
-  );
-
-  return isTechnical ? 'technical' : 'welcome';
 }
 
 // ─── Clean text before sending to TTS ────────────────────────

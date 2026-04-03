@@ -69,7 +69,7 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-lg md:text-xl text-gray-400 mb-10 max-w-2xl mx-auto leading-relaxed"
           >
-            VIX Technologies delivers cutting-edge software development, data
+            Vix Technologies delivers cutting-edge software development, data
             intelligence, and AI solutions for businesses across East Africa
             and beyond.
           </motion.p>

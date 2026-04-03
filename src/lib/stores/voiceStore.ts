@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { AgentType } from '@/lib/api/voice-provider';
 
 type VoiceMode = 'off' | 'listen' | 'speaking';
 
@@ -11,6 +12,8 @@ interface VoiceStore {
   transcript: string;
   isRecording: boolean;
   activeVoiceType: 'welcome' | 'technical';
+  activeAgent: AgentType;
+  hasGreeted: boolean;
 
   setMode: (mode: VoiceMode) => void;
   setSupported: (supported: boolean) => void;
@@ -20,6 +23,8 @@ interface VoiceStore {
   setTranscript: (text: string) => void;
   setRecording: (recording: boolean) => void;
   setActiveVoiceType: (type: 'welcome' | 'technical') => void;
+  setActiveAgent: (agent: AgentType) => void;
+  setHasGreeted: (greeted: boolean) => void;
 }
 
 export const useVoiceStore = create<VoiceStore>((set) => ({
@@ -31,6 +36,8 @@ export const useVoiceStore = create<VoiceStore>((set) => ({
   transcript: '',
   isRecording: false,
   activeVoiceType: 'welcome',
+  activeAgent: 'amica',
+  hasGreeted: false,
 
   setMode: (mode) => set({ mode }),
   setSupported: (isSupported) => set({ isSupported }),
@@ -40,4 +47,6 @@ export const useVoiceStore = create<VoiceStore>((set) => ({
   setTranscript: (transcript) => set({ transcript }),
   setRecording: (isRecording) => set({ isRecording }),
   setActiveVoiceType: (activeVoiceType) => set({ activeVoiceType }),
+  setActiveAgent: (activeAgent) => set({ activeAgent }),
+  setHasGreeted: (hasGreeted) => set({ hasGreeted }),
 }));

@@ -8,7 +8,7 @@ const quickReplies = [
   { id: '3', label: '🤖 AI Solutions', message: 'How can AI help my business?' },
   { id: '4', label: '💰 Get a Quote', message: 'I need a quote for my project' },
   { id: '5', label: '📅 Book a Call', message: 'I would like to schedule a consultation' },
-  { id: '6', label: '🌍 About VIX', message: 'Tell me about VIX Technologies' },
+  { id: '6', label: '🌍 About Vix', message: 'Tell me about Vix Technologies' },
 ];
 
 interface QuickRepliesProps {

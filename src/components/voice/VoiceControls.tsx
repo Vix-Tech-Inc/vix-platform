@@ -41,7 +41,7 @@ export function VoiceControls({
             initial={{ opacity: 0, scale: 0.95, y: 5 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 5 }}
-            className="absolute bottom-full right-0 mb-2 w-60 bg-white rounded-xl border border-gray-200 shadow-xl p-4 z-10"
+            className="absolute bottom-full right-0 mb-2 w-64 bg-white rounded-xl border border-gray-200 shadow-xl p-4 z-10"
           >
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-semibold text-gray-700">Voice Settings</h4>
@@ -50,20 +50,26 @@ export function VoiceControls({
               </button>
             </div>
 
-            {/* Voice team */}
-            <div className="mb-3 p-2 rounded-lg bg-gray-50 border border-gray-100">
-              <p className="text-xs font-medium text-gray-600 mb-1.5">Vix Voice Team</p>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="w-2 h-2 rounded-full bg-primary" />
-                <span className="text-xs text-gray-500">Sarah — Welcome & Marketing</span>
+            {/* AI Team */}
+            <div className="mb-3 p-2.5 rounded-lg bg-gray-50 border border-gray-100 space-y-2">
+              <p className="text-xs font-medium text-gray-600">VIX AI Team</p>
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 w-2 h-2 rounded-full bg-primary flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-medium text-gray-700">Amica</p>
+                  <p className="text-xs text-gray-400">Marketing Strategist · welcomes you</p>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-purple-500" />
-                <span className="text-xs text-gray-500">Adam — Technical Expert</span>
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 w-2 h-2 rounded-full bg-purple-500 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-medium text-gray-700">Nex</p>
+                  <p className="text-xs text-gray-400">IT Technical Ops Specialist · handles complex tech</p>
+                </div>
               </div>
             </div>
 
-            {/* Auto speak toggle */}
+            {/* Auto-speak toggle */}
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Volume2 size={13} className="text-gray-500" />

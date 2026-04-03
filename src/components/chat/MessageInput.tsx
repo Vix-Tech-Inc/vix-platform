@@ -8,6 +8,7 @@ interface MessageInputProps {
   onSend: (message: string) => void;
   isLoading: boolean;
   placeholder?: string;
+  embedded?: boolean; 
 }
 
 export function MessageInput({

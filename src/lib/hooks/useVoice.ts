@@ -97,7 +97,7 @@ export function useVoice() {
     setMode('off');
   }, [setRecording, setMode]);
 
-  // Speak — dual voice via ElevenLabs or browser fallback
+  // Speak — routes to ElevenLabs (Amica/Nex voices) or browser fallback
   const speak = useCallback(
     async (text: string, voiceType: VoiceType = 'welcome') => {
       if (!text || isSpeakingRef.current) return;
