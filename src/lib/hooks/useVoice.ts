@@ -12,16 +12,16 @@ import {
 export function useVoice() {
   const {
     mode, isSupported, autoSpeak, volume, rate,
-    transcript, isRecording, activeVoiceType,
+    transcript, isRecording, activeVoiceType, isMuted,
     setMode, setSupported, setTranscript, setRecording,
-    setAutoSpeak, setVolume, setRate, setActiveVoiceType,
+    setAutoSpeak, setVolume, setRate, setActiveVoiceType, setMuted,
   } = useVoiceStore();
 
   const recognitionRef = useRef<ISpeechRecognition | null>(null);
   const isSpeakingRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Check browser support
+  // ── Browser support check ──────────────────────────────────
   useEffect(() => {
     const hasSTT =
       'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
@@ -29,12 +29,11 @@ export function useVoice() {
     setSupported(hasSTT && hasTTS);
   }, [setSupported]);
 
-  // Initialize speech recognition
+  // ── Init STT recognition ───────────────────────────────────
   const initRecognition = useCallback(
     (onResult: (text: string) => void, onFinal: (text: string) => void) => {
       const SpeechRecognition =
         window.SpeechRecognition ?? window.webkitSpeechRecognition;
-
       if (!SpeechRecognition) return null;
 
       const recognition = new SpeechRecognition();
@@ -63,20 +62,33 @@ export function useVoice() {
 
       recognition.onend = () => {
         setRecording(false);
-        if (mode === 'listen') setMode('off');
+        setMode('off');
       };
 
       return recognition;
     },
-    [mode, setMode, setRecording, setTranscript]
+    [setMode, setRecording, setTranscript]
   );
 
-  // Start listening
+  // ── Start listening ────────────────────────────────────────
   const startListening = useCallback(
     (onInterim: (text: string) => void, onFinal: (text: string) => void) => {
-      if (!isSupported || isRecording) return;
+      if (isRecording) return;
+
+      // Interrupt agent if speaking
+      if (isSpeakingRef.current) {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current = null;
+        }
+        window.speechSynthesis?.cancel();
+        isSpeakingRef.current = false;
+        setMode('off');
+      }
+
       const recognition = initRecognition(onInterim, onFinal);
       if (!recognition) return;
+
       recognitionRef.current = recognition;
       try {
         recognition.start();
@@ -85,30 +97,42 @@ export function useVoice() {
         setTranscript('');
       } catch (error) {
         console.error('Failed to start recognition:', error);
+        setMode('off');
       }
     },
-    [isSupported, isRecording, initRecognition, setRecording, setMode, setTranscript]
+    [isRecording, initRecognition, setRecording, setMode, setTranscript]
   );
 
-  // Stop listening
+  // ── Stop listening ─────────────────────────────────────────
   const stopListening = useCallback(() => {
-    if (recognitionRef.current) recognitionRef.current.stop();
+    try { recognitionRef.current?.stop(); } catch {}
     setRecording(false);
     setMode('off');
   }, [setRecording, setMode]);
 
-  // Speak — routes to ElevenLabs (Amica/Nex voices) or browser fallback
+  // ── SPEAK — awaits audio completion properly ───────────────
   const speak = useCallback(
-    async (text: string, voiceType: VoiceType = 'welcome') => {
-      if (!text || isSpeakingRef.current) return;
+    async (text: string, voiceType: VoiceType = 'welcome'): Promise<void> => {
+      if (!text || isMuted) return;
+
+      // Stop any current audio before starting new
+      if (isSpeakingRef.current) {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current = null;
+        }
+        window.speechSynthesis?.cancel();
+        isSpeakingRef.current = false;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+
+      isSpeakingRef.current = true;
+      setMode('speaking');
+      setActiveVoiceType(voiceType);
+
+      const provider = process.env.NEXT_PUBLIC_VOICE_PROVIDER ?? 'browser';
 
       try {
-        isSpeakingRef.current = true;
-        setMode('speaking');
-        setActiveVoiceType(voiceType);
-
-        const provider = process.env.NEXT_PUBLIC_VOICE_PROVIDER ?? 'browser';
-
         if (provider === 'elevenlabs') {
           const response = await fetch('/api/voice/tts', {
             method: 'POST',
@@ -116,63 +140,106 @@ export function useVoice() {
             body: JSON.stringify({ text, voiceType }),
           });
 
-          if (!response.ok) throw new Error('ElevenLabs TTS failed');
+          if (!response.ok) {
+            throw new Error(`TTS API error: ${response.status}`);
+          }
 
           const blob = await response.blob();
+
+          if (blob.size === 0) {
+            throw new Error('Empty audio response from ElevenLabs');
+          }
+
           const url = URL.createObjectURL(blob);
           const audio = new Audio(url);
           audioRef.current = audio;
 
-          audio.onended = () => {
-            URL.revokeObjectURL(url);
-            isSpeakingRef.current = false;
-            setMode('off');
-          };
-          audio.onerror = () => {
-            isSpeakingRef.current = false;
-            setMode('off');
-          };
+          // ✅ KEY FIX: await the promise so speak() resolves only when audio ends
+          await new Promise<void>((resolve) => {
+            audio.onended = () => {
+              URL.revokeObjectURL(url);
+              audioRef.current = null;
+              isSpeakingRef.current = false;
+              setMode('off');
+              resolve();
+            };
 
-          await audio.play();
-          return;
+            audio.onerror = (e) => {
+              console.error('Audio error:', e);
+              URL.revokeObjectURL(url);
+              audioRef.current = null;
+              isSpeakingRef.current = false;
+              setMode('off');
+              resolve(); // resolve not reject — keeps flow going
+            };
+
+            // Handle autoplay policy — browsers block audio without user gesture
+            audio.play().catch((err) => {
+              console.warn('Autoplay blocked:', err);
+              console.warn('User must interact with page first for audio to play.');
+              isSpeakingRef.current = false;
+              setMode('off');
+              URL.revokeObjectURL(url);
+              resolve();
+            });
+          });
+
+          return; // exit — don't hit finally reset
         }
 
-        // Browser TTS fallback
-        await browserTTS({ text: cleanTextForSpeech(text, 500), rate });
+        // ── Browser TTS fallback ──────────────────────────────
+        const cleanText = cleanTextForSpeech(text, 500);
+        await browserTTS({ text: cleanText, rate });
 
       } catch (error) {
-        console.error('TTS error:', error);
+        console.error('TTS error, trying browser fallback:', error);
         try {
           await browserTTS({ text: cleanTextForSpeech(text, 300), rate });
-        } catch { /* silent fallback */ }
+        } catch (fallback) {
+          console.error('Browser TTS also failed:', fallback);
+        }
       } finally {
-        if (process.env.NEXT_PUBLIC_VOICE_PROVIDER !== 'elevenlabs') {
+        // Only reset for browser TTS path
+        if (provider !== 'elevenlabs') {
           isSpeakingRef.current = false;
           setMode('off');
         }
       }
     },
-    [rate, setMode, setActiveVoiceType]
+    [rate, isMuted, setMode, setActiveVoiceType]
   );
 
-  // Stop speaking
+  // ── Stop speaking ──────────────────────────────────────────
   const stopSpeaking = useCallback(() => {
-    if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+      audioRef.current = null;
     }
+    window.speechSynthesis?.cancel();
     isSpeakingRef.current = false;
     setMode('off');
   }, [setMode]);
 
+  // ── Toggle mute ────────────────────────────────────────────
+  const toggleMute = useCallback(() => {
+    const next = !isMuted;
+    setMuted(next);
+    if (next) stopSpeaking(); // muting also stops current speech
+  }, [isMuted, setMuted, stopSpeaking]);
+
+  // ── Cleanup ────────────────────────────────────────────────
   useEffect(() => {
-    return () => { stopSpeaking(); stopListening(); };
-  }, [stopSpeaking, stopListening]);
+    return () => {
+      stopSpeaking();
+      try { recognitionRef.current?.stop(); } catch {}
+    };
+  }, [stopSpeaking]);
 
   return {
     mode, isSupported, autoSpeak, volume, rate,
-    transcript, isRecording, activeVoiceType,
-    startListening, stopListening, speak, stopSpeaking,
+    transcript, isRecording, activeVoiceType, isMuted,
+    startListening, stopListening, speak, stopSpeaking, toggleMute,
     setAutoSpeak, setVolume, setRate,
   };
 }

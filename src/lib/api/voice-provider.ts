@@ -72,11 +72,6 @@ export function detectAgent(
   return isTechnical ? 'nex' : 'amica';
 }
 
-// ─── Map agent to ElevenLabs voice type ──────────────────────
-export function agentToVoiceType(agent: AgentType): VoiceType {
-  return AGENTS[agent].voice;
-}
-
 // ─── Legacy helper (used in ChatWidget auto-speak) ───────────
 export function detectVoiceType(userMessage: string): VoiceType {
   return agentToVoiceType(detectAgent(userMessage, 'amica'));
@@ -200,4 +195,10 @@ export function createBrowserSTT(): {
     stop: () => recognition.stop(),
     isSupported: true,
   };
+}
+
+// ─── Add this at the very bottom of your existing voice-provider.ts ───
+// ─── Map agent to ElevenLabs voice type ──────────────────────
+export function agentToVoiceType(agent: AgentType): VoiceType {
+  return AGENTS[agent].voice;
 }

@@ -131,7 +131,7 @@ const mockResponses = [
   "We'd love to help with that! Our team has expertise in React, Next.js, Node.js, Python, and cloud platforms like AWS and Azure. What kind of solution are you looking to build?",
   "For AI and machine learning projects, we work with cutting-edge tools including Claude, GPT-4, PyTorch, and TensorFlow. Our AI solutions start from $10,000. Shall I connect you with our AI specialist?",
   "Our data analytics service helps businesses unlock insights from their data. We build data warehouses, ETL pipelines, and real-time dashboards. Would you like to learn more?",
-  "I'd recommend scheduling a free 30-minute consultation with our team. We can discuss your requirements, timeline, and budget in detail. You can reach us at hello@vixtech.co.ke or fill out our contact form.",
+  "I'd recommend scheduling a free 30-minute consultation with, Nex one of our IT Technical Support team. We can discuss your requirements, timeline, and budget in detail. You can reach us at hello@vixtech.co.ke or fill out our contact form.",
   "Vix Technologies is based in Nairobi, Kenya, and we work with clients across East Africa and globally. We respond to all inquiries within 24 hours.",
 ];
 

@@ -4,6 +4,7 @@ import type { AgentType } from '@/lib/api/voice-provider';
 type VoiceMode = 'off' | 'listen' | 'speaking';
 
 interface VoiceStore {
+  // Voice state
   mode: VoiceMode;
   isSupported: boolean;
   autoSpeak: boolean;
@@ -12,9 +13,14 @@ interface VoiceStore {
   transcript: string;
   isRecording: boolean;
   activeVoiceType: 'welcome' | 'technical';
+  isMuted: boolean;
+
+  // Agent state
   activeAgent: AgentType;
   hasGreeted: boolean;
+  pendingHandoff: boolean;
 
+  // Voice setters
   setMode: (mode: VoiceMode) => void;
   setSupported: (supported: boolean) => void;
   setAutoSpeak: (auto: boolean) => void;
@@ -23,8 +29,12 @@ interface VoiceStore {
   setTranscript: (text: string) => void;
   setRecording: (recording: boolean) => void;
   setActiveVoiceType: (type: 'welcome' | 'technical') => void;
+  setMuted: (muted: boolean) => void;
+
+  // Agent setters
   setActiveAgent: (agent: AgentType) => void;
   setHasGreeted: (greeted: boolean) => void;
+  setPendingHandoff: (pending: boolean) => void;
 }
 
 export const useVoiceStore = create<VoiceStore>((set) => ({
@@ -36,8 +46,11 @@ export const useVoiceStore = create<VoiceStore>((set) => ({
   transcript: '',
   isRecording: false,
   activeVoiceType: 'welcome',
+  isMuted: false,
+
   activeAgent: 'amica',
   hasGreeted: false,
+  pendingHandoff: false,
 
   setMode: (mode) => set({ mode }),
   setSupported: (isSupported) => set({ isSupported }),
@@ -47,6 +60,9 @@ export const useVoiceStore = create<VoiceStore>((set) => ({
   setTranscript: (transcript) => set({ transcript }),
   setRecording: (isRecording) => set({ isRecording }),
   setActiveVoiceType: (activeVoiceType) => set({ activeVoiceType }),
+  setMuted: (isMuted) => set({ isMuted }),
+
   setActiveAgent: (activeAgent) => set({ activeAgent }),
   setHasGreeted: (hasGreeted) => set({ hasGreeted }),
+  setPendingHandoff: (pendingHandoff) => set({ pendingHandoff }),
 }));
