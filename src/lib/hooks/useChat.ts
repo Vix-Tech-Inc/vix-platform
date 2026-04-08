@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useChatStore, type ChatMessage } from '@/lib/stores/chatStore';
+import { useLocationStore } from '@/lib/stores/locationStore';
 
 export function useChat() {
   const {
@@ -13,6 +14,8 @@ export function useChat() {
     setError,
     clearMessages,
   } = useChatStore();
+
+  const { country, language, currency } = useLocationStore();
 
   const sendMessage = useCallback(
     async (content: string) => {
@@ -36,7 +39,14 @@ export function useChat() {
         const response = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: apiMessages }),
+          body: JSON.stringify({
+            messages: apiMessages,
+            location: {
+              country: country.name,
+              currency,
+              language: language.code,
+            },
+          }),
         });
 
         if (!response.ok) {
@@ -63,7 +73,7 @@ export function useChat() {
         setLoading(false);
       }
     },
-    [messages, isLoading, addMessage, setLoading, setError]
+    [messages, isLoading, country, language, currency, addMessage, setLoading, setError]
   );
 
   return {

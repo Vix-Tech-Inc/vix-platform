@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { ArrowRight, Zap, Globe, Brain } from 'lucide-react';
 import { Container } from '@/components/layout/Container';
+import { useLocationStore } from '@/lib/stores/locationStore';
 
 const stats = [
   { label: 'Services', value: '3+' },
@@ -18,7 +19,10 @@ const features = [
   { icon: Brain, label: 'AI & Machine Learning' },
 ];
 
+
+
 export function Hero() {
+  const { country, isDetected } = useLocationStore();
   return (
     <section className="relative min-h-screen flex items-center overflow-hidden bg-gray-950">
       {/* Background Grid */}
@@ -39,15 +43,18 @@ export function Hero() {
       <Container className="relative z-10 py-32">
         <div className="max-w-4xl mx-auto text-center">
           {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-8"
-          >
-            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-            Vision · Innovation · Excellence · Est. 2026
-          </motion.div>
+          {isDetected && country.code !== 'US' && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 }}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium mb-3"
+            >
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              Hello from {country.name}! Prices shown in {country.currency} <br /> Vision · Innovation · Excellence · Est. 2026
+            </motion.div>
+          )}
+
 
           {/* Headline */}
           <motion.h1
