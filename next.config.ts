@@ -5,6 +5,16 @@ const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 });
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  experimental: {
+    turbopackFileSystemCacheForDev: true,
+  },
+  webpack: (config) => {
+    config.cache = {
+      type: 'filesystem',
+    };
+    return config;
+  },
+};
 
 export default withBundleAnalyzer(nextConfig);

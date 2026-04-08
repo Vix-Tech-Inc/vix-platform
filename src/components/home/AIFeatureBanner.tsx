@@ -6,7 +6,7 @@ import { Container } from '@/components/layout/Container';
 
 const features = [
   { icon: MessageCircle, title: 'AI Chat', description: 'Intelligent conversations powered by advanced language models', color: '#0066FF', status: 'Live' },
-  { icon: Mic, title: 'Voice Interface', description: 'Two AI voices — Sarah welcomes you, Adam handles the technical deep dives', color: '#9D4EDD', status: 'Live' },
+  { icon: Mic, title: 'Voice Interface', description: 'Two AI voices — Amica welcomes you, Nex handles the technical deep dives', color: '#9D4EDD', status: 'Live' },
   { icon: FileText, title: 'File Analysis', description: 'Upload documents and get instant AI-powered analysis', color: '#00C896', status: 'Coming Soon' },
   { icon: Globe, title: 'Location Aware', description: 'Personalized experience based on your location and currency', color: '#F59E0B', status: 'Coming Soon' },
   { icon: Brain, title: 'Multi-Agent AI', description: 'Specialized AI agents collaborating for complex requests', color: '#EF4444', status: 'Coming Soon' },
@@ -78,7 +78,7 @@ export function AIFeatureBanner() {
                 <Mic size={16} className="text-primary" />
               </div>
               <div>
-                <p className="text-white text-sm font-medium">Sarah</p>
+                <p className="text-white text-sm font-medium">Amica</p>
                 <p className="text-gray-400 text-xs">Welcome & Marketing</p>
               </div>
             </div>
@@ -87,7 +87,7 @@ export function AIFeatureBanner() {
                 <Mic size={16} className="text-purple-400" />
               </div>
               <div>
-                <p className="text-white text-sm font-medium">Adam</p>
+                <p className="text-white text-sm font-medium">Nex</p>
                 <p className="text-gray-400 text-xs">Technical Expert</p>
               </div>
             </div>

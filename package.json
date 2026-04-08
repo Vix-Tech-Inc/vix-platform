@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
     "@elevenlabs/elevenlabs-js": "^2.41.1",
+    "@supabase/ssr": "^0.10.0",
     "groq-sdk": "^1.1.2",
     "mammoth": "^1.12.0",
     "next": "16.2.1",
@@ -26,7 +27,7 @@
     "@anthropic-ai/sdk": "^0.80.0",
     "@hookform/resolvers": "^5.2.2",
     "@next/bundle-analyzer": "^16.2.2",
-    "@supabase/supabase-js": "^2.99.3",
+    "@supabase/supabase-js": "^2.102.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20.19.37",
     "@types/pdf-parse": "^1.1.5",

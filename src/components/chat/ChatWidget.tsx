@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   MessageCircle, X, Minimize2, Maximize2, RefreshCw, Bot,
+  Paperclip, MessageSquare,
 } from 'lucide-react';
 import { useChat } from '@/lib/hooks/useChat';
 import { useVoice } from '@/lib/hooks/useVoice';
@@ -17,7 +18,10 @@ import { QuickReplies } from './QuickReplies';
 import { VoiceRecorder } from '../voice/VoiceRecorder';
 import { VoicePlayer } from '../voice/VoicePlayer';
 import { VoiceControls } from '../voice/VoiceControls';
+import { FileUpload } from '../file/FileUpload';
 import { cn } from '@/lib/utils/cn';
+
+type ChatTab = 'chat' | 'files';
 
 export function ChatWidget() {
   const { messages, isLoading, sendMessage, clearMessages } = useChat();
@@ -31,14 +35,14 @@ export function ChatWidget() {
 
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [activeTab, setActiveTab] = useState<ChatTab>('chat');
   const isHandingOff = useRef(false);
 
-  const showQuickReplies = messages.length <= 1;
+  const showQuickReplies = messages.length <= 1 && activeTab === 'chat';
   const currentAgentInfo = AGENTS[activeAgent];
   const isNex = activeAgent === 'nex';
   const isSpeaking = mode === 'speaking';
 
-  // Auto-speak AI replies (only when user has enabled it)
   useEffect(() => {
     if (!autoSpeak || !isOpen) return;
     const last = messages[messages.length - 1];
@@ -49,6 +53,7 @@ export function ChatWidget() {
 
   const handleSendMessage = async (content: string) => {
     stopSpeaking();
+    if (activeTab === 'files') setActiveTab('chat');
     const nextAgent = detectAgent(content, activeAgent);
     if (activeAgent === 'amica' && nextAgent === 'nex' && !isHandingOff.current) {
       isHandingOff.current = true;
@@ -70,7 +75,6 @@ export function ChatWidget() {
 
   return (
     <>
-      {/* Floating button — offset left so it doesn't overlap VoiceWidget */}
       <AnimatePresence>
         {!isOpen && (
           <motion.button
@@ -88,7 +92,6 @@ export function ChatWidget() {
         )}
       </AnimatePresence>
 
-      {/* Chat window — anchored right-28 so it clears the VoiceWidget */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -98,7 +101,7 @@ export function ChatWidget() {
             transition={{ duration: 0.2 }}
             className={cn(
               'fixed bottom-6 right-28 z-50 w-[380px] bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col',
-              isMinimized ? 'h-auto' : 'h-[580px]'
+              isMinimized ? 'h-auto' : 'h-[600px]'
             )}
           >
             {/* Header */}
@@ -115,17 +118,15 @@ export function ChatWidget() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-white font-semibold text-sm leading-none">
-                      {currentAgentInfo.name}
-                    </h3>
-                    <span className="text-white/60 text-xs">· VIX AI</span>
+                    <h3 className="text-white font-semibold text-sm leading-none">{currentAgentInfo.name}</h3>
+                    <span className="text-white/60 text-xs">· Vix AI</span>
                   </div>
                   <p className="text-white/70 text-xs mt-0.5 flex items-center gap-1">
                     <span className={cn(
                       'w-1.5 h-1.5 rounded-full inline-block',
                       isRecording ? 'bg-red-400 animate-pulse'
-                      : isSpeaking ? 'bg-yellow-300 animate-pulse'
-                      : 'bg-emerald-400'
+                        : isSpeaking ? 'bg-yellow-300 animate-pulse'
+                        : 'bg-emerald-400'
                     )} />
                     {isRecording ? 'Listening...'
                       : isSpeaking ? `${currentAgentInfo.name} speaking...`
@@ -167,65 +168,138 @@ export function ChatWidget() {
 
             {!isMinimized && (
               <>
-                <AnimatePresence>
-                  {isSpeaking && (
-                    <div className="px-4 pt-2 flex justify-center">
-                      <VoicePlayer
-                        isSpeaking={isSpeaking}
-                        voiceType={activeVoiceType}
-                        onStop={stopSpeaking}
-                      />
-                    </div>
-                  )}
-                </AnimatePresence>
+                {/* Tabs */}
+                <div className="flex border-b border-gray-100">
+                  <button
+                    onClick={() => setActiveTab('chat')}
+                    className={cn(
+                      'flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-medium transition-colors',
+                      activeTab === 'chat'
+                        ? isNex
+                          ? 'text-purple-600 border-b-2 border-purple-600'
+                          : 'text-primary border-b-2 border-primary'
+                        : 'text-gray-400 hover:text-gray-600'
+                    )}
+                  >
+                    <MessageSquare size={13} />
+                    Chat
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('files')}
+                    className={cn(
+                      'flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-medium transition-colors',
+                      activeTab === 'files'
+                        ? isNex
+                          ? 'text-purple-600 border-b-2 border-purple-600'
+                          : 'text-primary border-b-2 border-primary'
+                        : 'text-gray-400 hover:text-gray-600'
+                    )}
+                  >
+                    <Paperclip size={13} />
+                    Upload Files
+                  </button>
+                </div>
 
-                <QuickReplies show={showQuickReplies} onSelect={handleSendMessage} />
-                <MessageList messages={messages} isLoading={isLoading} />
-
-                <AnimatePresence>
-                  {isRecording && transcript && (
+                <AnimatePresence mode="wait">
+                  {activeTab === 'chat' ? (
                     <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="px-4 py-2 bg-red-50 border-t border-red-100"
+                      key="chat"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="flex flex-col flex-1 min-h-0"
                     >
-                      <p className="text-xs text-red-600 italic">🎤 {transcript}...</p>
+                      <AnimatePresence>
+                        {isSpeaking && (
+                          <div className="px-4 pt-2 flex justify-center">
+                            <VoicePlayer isSpeaking={isSpeaking} voiceType={activeVoiceType} onStop={stopSpeaking} />
+                          </div>
+                        )}
+                      </AnimatePresence>
+
+                      <QuickReplies show={showQuickReplies} onSelect={handleSendMessage} />
+                      <MessageList messages={messages} isLoading={isLoading} />
+
+                      <AnimatePresence>
+                        {isRecording && transcript && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="px-4 py-2 bg-red-50 border-t border-red-100"
+                          >
+                            <p className="text-xs text-red-600 italic">🎤 {transcript}...</p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+
+                      <div className="border-t border-gray-100">
+                        <div className="p-3">
+                          <div className="flex items-end gap-2 bg-gray-50 rounded-xl border border-gray-200 p-2">
+                            {isSupported && (
+                              <VoiceRecorder
+                                onTranscript={handleVoiceTranscript}
+                                isSupported={isSupported}
+                                isRecording={isRecording}
+                                transcript={transcript}
+                                onStart={startListening}
+                                onStop={stopListening}
+                              />
+                            )}
+                            <MessageInput onSend={handleSendMessage} isLoading={isLoading} embedded />
+                            {isSupported && (
+                              <VoiceControls
+                                autoSpeak={autoSpeak} volume={1} rate={rate}
+                                onAutoSpeakChange={setAutoSpeak}
+                                onVolumeChange={setVolume}
+                                onRateChange={setRate}
+                                isSupported={isSupported}
+                              />
+                            )}
+                          </div>
+                          <p className="text-xs text-gray-400 text-center mt-2">
+                            {isSupported
+                              ? '🎤 Voice · ⌨️ Type · Enter to send'
+                              : '⌨️ Type your message · Enter to send'}
+                          </p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="files"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="flex-1 overflow-y-auto p-4 scrollbar-thin"
+                    >
+                      <div className="mb-4">
+                        <h3 className="text-sm font-semibold text-gray-800 mb-1">Upload Your Documents</h3>
+                        <p className="text-xs text-gray-500 leading-relaxed">
+                          Share your project brief, RFP, requirements doc, or any file.
+                          Our AI will read it and provide personalized recommendations instantly.
+                        </p>
+                      </div>
+
+                      <FileUpload />
+
+                      <div className="mt-4 p-3 rounded-xl bg-gray-50 border border-gray-100">
+                        <p className="text-xs font-medium text-gray-600 mb-2">What you can upload:</p>
+                        <ul className="space-y-1.5">
+                          {[
+                            '📄 Project briefs and RFPs',
+                            '📊 Business requirements documents',
+                            '📈 Data samples or reports',
+                            '🖼️ Screenshots or mockups',
+                            '📋 Existing system documentation',
+                          ].map((item) => (
+                            <li key={item} className="text-xs text-gray-500">{item}</li>
+                          ))}
+                        </ul>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
-
-                <div className="border-t border-gray-100">
-                  <div className="p-3">
-                    <div className="flex items-end gap-2 bg-gray-50 rounded-xl border border-gray-200 p-2">
-                      {isSupported && (
-                        <VoiceRecorder
-                          onTranscript={handleVoiceTranscript}
-                          isSupported={isSupported}
-                          isRecording={isRecording}
-                          transcript={transcript}
-                          onStart={startListening}
-                          onStop={stopListening}
-                        />
-                      )}
-                      <MessageInput onSend={handleSendMessage} isLoading={isLoading} embedded />
-                      {isSupported && (
-                        <VoiceControls
-                          autoSpeak={autoSpeak} volume={1} rate={rate}
-                          onAutoSpeakChange={setAutoSpeak}
-                          onVolumeChange={setVolume}
-                          onRateChange={setRate}
-                          isSupported={isSupported}
-                        />
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-400 text-center mt-2">
-                      {isSupported
-                        ? '🎤 Voice · ⌨️ Type · Enter to send'
-                        : '⌨️ Type your message · Enter to send'}
-                    </p>
-                  </div>
-                </div>
               </>
             )}
           </motion.div>

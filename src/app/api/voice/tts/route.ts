@@ -14,7 +14,7 @@ const elevenlabs = new ElevenLabsClient({
 
 const VOICE_SETTINGS = {
   welcome: {
-    voiceId: process.env.ELEVENLABS_VOICE_WELCOME ?? 'GuflK5NRKwVLKwEeBYTy',
+    voiceId: process.env.ELEVENLABS_VOICE_WELCOME ?? 'C4VRGMp15rZkDqHJo4uw',
     settings: {
       stability: 0.4,
       similarityBoost: 0.8,   // ✅ camelCase — ElevenLabs JS SDK convention

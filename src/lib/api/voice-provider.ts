@@ -28,8 +28,8 @@ export const AGENTS = {
 
 // ─── Amica's opening greeting (spoken on first visit) ────────
 export const AMICA_GREETING =
-  "Hi there! I'm Amica, VIX Technologies' Marketing Strategist. " +
-  "Welcome to VIX — we build world-class digital products and AI-powered systems right here in East Africa. " +
+  "Hi there! I'm Amica, Vix Technologies' Marketing Strategist. " +
+  "Welcome to Vix — we build world-class digital products and AI-powered systems right here in East Africa. " +
   "From mobile apps and custom software to data pipelines and cloud infrastructure — we turn bold ideas into real solutions. " +
   "So, what brings you here today? Tell me what you're looking for and I'll make sure you get exactly the right help.";
 
@@ -41,8 +41,8 @@ export const NEX_HANDOVER_MESSAGE =
 
 // ─── Nex introduces himself after handover ───────────────────
 export const NEX_INTRO =
-  "Hey, I'm Nex. I handle the deep technical side at VIX. " +
-  "Architecture, infrastructure, integrations, data pipelines, AI systems — whatever you need to understand, I've got you. " +
+  "Hey, I'm Nex. I handle the deep technical side at Vix Technologies. " +
+  "Architecture, Infrastructure, Integrations, Data pipelines, AI systems — whatever you need to understand, I've got your back. " +
   "Let's dig in. What specifically would you like to explore?";
 
 // ─── Detect which agent should handle a message ──────────────

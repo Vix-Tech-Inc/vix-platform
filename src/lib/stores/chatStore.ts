@@ -29,7 +29,7 @@ export const useChatStore = create<ChatStore>((set) => ({
     {
       id: 'welcome',
       role: 'assistant',
-      content: "Hi! I'm Vix, your AI assistant. I can help you explore our Software Development, Data Analytics, and AI solutions. What can I help you with today?",
+      content: "Hi! I'm Amica, your AI assistant. I can help you explore our Software Development, Data Analytics, and AI solutions. What can I help you with today?",
       timestamp: new Date(),
     },
   ],
@@ -59,7 +59,7 @@ export const useChatStore = create<ChatStore>((set) => ({
         {
           id: 'welcome',
           role: 'assistant',
-          content: "Hi! I'm Vix, your AI assistant. How can I help you today?",
+          content: "Hi! I'm Amica, your AI assistant. How can I help you today?",
           timestamp: new Date(),
         },
       ],

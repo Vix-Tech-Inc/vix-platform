@@ -126,6 +126,12 @@ export function useVoice() {
         await new Promise((r) => setTimeout(r, 150));
       }
 
+      // ✅ Stop mic while speaking to prevent echo
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch {}
+        recognitionRef.current = null;
+      }
+
       isSpeakingRef.current = true;
       setMode('speaking');
       setActiveVoiceType(voiceType);
@@ -144,7 +150,10 @@ export function useVoice() {
             throw new Error(`TTS API error: ${response.status}`);
           }
 
-          const blob = await response.blob();
+          // ✅ Fix audio blob MIME type so browser knows how to play it
+          const blob = new Blob([await response.arrayBuffer()], {
+            type: 'audio/mpeg',
+          });
 
           if (blob.size === 0) {
             throw new Error('Empty audio response from ElevenLabs');
@@ -152,9 +161,9 @@ export function useVoice() {
 
           const url = URL.createObjectURL(blob);
           const audio = new Audio(url);
+          audio.volume = volume;
           audioRef.current = audio;
 
-          // ✅ KEY FIX: await the promise so speak() resolves only when audio ends
           await new Promise<void>((resolve) => {
             audio.onended = () => {
               URL.revokeObjectURL(url);
@@ -170,13 +179,11 @@ export function useVoice() {
               audioRef.current = null;
               isSpeakingRef.current = false;
               setMode('off');
-              resolve(); // resolve not reject — keeps flow going
+              resolve();
             };
 
-            // Handle autoplay policy — browsers block audio without user gesture
             audio.play().catch((err) => {
               console.warn('Autoplay blocked:', err);
-              console.warn('User must interact with page first for audio to play.');
               isSpeakingRef.current = false;
               setMode('off');
               URL.revokeObjectURL(url);
@@ -184,7 +191,7 @@ export function useVoice() {
             });
           });
 
-          return; // exit — don't hit finally reset
+          return;
         }
 
         // ── Browser TTS fallback ──────────────────────────────
@@ -199,14 +206,13 @@ export function useVoice() {
           console.error('Browser TTS also failed:', fallback);
         }
       } finally {
-        // Only reset for browser TTS path
         if (provider !== 'elevenlabs') {
           isSpeakingRef.current = false;
           setMode('off');
         }
       }
     },
-    [rate, isMuted, setMode, setActiveVoiceType]
+    [rate, volume, isMuted, setMode, setActiveVoiceType]
   );
 
   // ── Stop speaking ──────────────────────────────────────────
@@ -225,7 +231,7 @@ export function useVoice() {
   const toggleMute = useCallback(() => {
     const next = !isMuted;
     setMuted(next);
-    if (next) stopSpeaking(); // muting also stops current speech
+    if (next) stopSpeaking();
   }, [isMuted, setMuted, stopSpeaking]);
 
   // ── Cleanup ────────────────────────────────────────────────

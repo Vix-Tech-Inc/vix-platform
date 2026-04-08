@@ -34,7 +34,7 @@ Analyze this document and extract all relevant information to help Vix Technolog
 
 {
   "projectType": "Brief description of what they need (e.g., 'E-commerce Platform', 'Data Analytics Dashboard', 'AI Chatbot')",
-  "services": ["List of VIX services that match their needs: Software Development, Data Analytics, AI & ML"],
+  "services": ["List of Vix services that match their needs: Software Development, Data Analytics, AI & ML"],
   "requirements": ["Key requirement 1", "Key requirement 2", "...up to 8 requirements"],
   "budget": "Estimated budget if mentioned or 'Not specified'",
   "timeline": "Timeline if mentioned or 'Not specified'",
