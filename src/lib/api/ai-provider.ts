@@ -57,14 +57,17 @@ Vix Technologies offers three core services:
 Always be helpful, professional, and guide users toward booking a consultation or getting a quote. Keep responses concise — 2-4 sentences maximum unless the user asks for detail.`;
 
 // ─── Groq Provider ────────────────────────────────────────────
-async function groqChat(messages: AIMessage[]): Promise<AIResponse> {
+async function groqChat(
+  messages: AIMessage[],
+  systemPrompt: string = VIX_SYSTEM_PROMPT
+): Promise<AIResponse> {
   const Groq = (await import('groq-sdk')).default;
   const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
   const response = await groq.chat.completions.create({
     model: 'llama-3.1-8b-instant',
     messages: [
-      { role: 'system', content: VIX_SYSTEM_PROMPT },
+      { role: 'system', content: systemPrompt },
       ...messages,
     ],
     max_tokens: 500,
@@ -72,7 +75,7 @@ async function groqChat(messages: AIMessage[]): Promise<AIResponse> {
   });
 
   return {
-    text: response.choices[0]?.message?.content || 'I apologize, I could not generate a response.',
+    text: response.choices[0]?.message?.content || '',
     provider: 'groq',
   };
 }
@@ -193,23 +196,46 @@ async function mockChat(messages: AIMessage[]): Promise<AIResponse> {
 }
 
 // ─── Main Chat Function ───────────────────────────────────────
-export async function chat(messages: AIMessage[]): Promise<AIResponse> {
+// Update the chat function signature
+export async function chat(
+  messages: AIMessage[],
+  options?: { systemPromptOverride?: string }
+): Promise<AIResponse> {
   const provider = process.env.AI_PROVIDER || 'mock';
+  const systemPrompt = options?.systemPromptOverride || VIX_SYSTEM_PROMPT;
 
   try {
     switch (provider) {
       case 'groq':
-        return await groqChat(messages);
+        return await groqChat(messages, systemPrompt);
       case 'claude':
-        return await claudeChat(messages);
+        // return await claudeChat(messages, systemPrompt);
       case 'openai':
-        return await openaiChat(messages);
+        // return await openaiChat(messages, systemPrompt);
       default:
         return await mockChat(messages);
     }
   } catch (error) {
     console.error(`AI Provider error (${provider}):`, error);
-    // Fallback to mock if provider fails
     return await mockChat(messages);
   }
+}
+
+// ─── Location-aware system prompt ────────────────────────────
+export function buildLocationAwarePrompt(
+  country?: string,
+  currency?: string,
+  language?: string
+): string {
+  const locationContext = country
+    ? `\n\n## User Location Context
+- Country: ${country}
+- Currency: ${currency || 'USD'}
+- Language: ${language || 'English'}
+- Always mention prices in ${currency || 'USD'} first
+- Reference local context when relevant (East African market, local industries, etc.)
+- If user speaks ${language || 'English'}, respond in that language`
+    : '';
+
+  return VIX_SYSTEM_PROMPT + locationContext;
 }

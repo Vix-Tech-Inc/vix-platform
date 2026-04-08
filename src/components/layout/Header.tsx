@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Navigation } from './Navigation';
 import { Container } from './Container';
+import { LocationSelector } from '@/components/location/LocationSelector';
 import { SITE_CONFIG } from '@/lib/constants/config';
 
 export function Header() {
@@ -29,7 +30,7 @@ export function Header() {
           <Link href="/" className="flex items-center gap-3 group">
             <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow">
               <span className="text-white font-bold text-sm tracking-wider">
-                VIX
+                Vix
               </span>
             </div>
             <div className="hidden sm:block">
@@ -45,14 +46,20 @@ export function Header() {
           {/* Navigation */}
           <Navigation />
 
-          {/* CTA Button */}
-          <div className="hidden md:block">
-            <Link
-              href="/contact"
-              className="btn-primary text-sm px-5 py-2.5"
-            >
-              Get Started
-            </Link>
+          {/* Right side */}
+          <div className="flex items-center gap-3">
+            {/* Location Selector */}
+            <LocationSelector />
+
+            {/* CTA Button */}
+            <div className="hidden md:block">
+              <Link
+                href="/contact"
+                className="btn-primary text-sm px-5 py-2.5"
+              >
+                Get Started
+              </Link>
+            </div>
           </div>
         </div>
       </Container>

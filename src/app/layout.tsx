@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Header } from '@/components/layout/Header';
+import { LocationDetector } from '@/components/location/LocationDetector';
 import { Footer } from '@/components/layout/Footer';
 import { VoiceWidget } from '@/components/voice/VoiceWidget';
 import { ChatWidget } from '@/components/chat/ChatWidget';
@@ -47,6 +48,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body>
         <Header />
+        <LocationDetector />
         <main>{children}</main>
         <Footer />
         <VoiceWidget />

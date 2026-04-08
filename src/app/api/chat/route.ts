@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { chat } from '@/lib/api/ai-provider';
+import { chat, buildLocationAwarePrompt } from '@/lib/api/ai-provider';
 
 // ─── Request validation ───────────────────────────────────────
 const chatSchema = z.object({
@@ -11,6 +11,11 @@ const chatSchema = z.object({
     })
   ).min(1).max(50),
   conversationId: z.string().optional(),
+  location: z.object({
+    country: z.string().optional(),
+    currency: z.string().optional(),
+    language: z.string().optional(),
+  }).optional(),
 });
 
 // ─── Rate limiting (simple in-memory) ────────────────────────
@@ -54,10 +59,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { messages } = parsed.data;
+    const { messages, location } = parsed.data;
+
+    // Build location-aware response
+    const response = await chat(messages, {
+      systemPromptOverride: buildLocationAwarePrompt(
+        location?.country,
+        location?.currency,
+        location?.language
+      ),
+    });
 
     // Get AI response
-    const response = await chat(messages);
+    // const response = await chat(messages);
 
     return NextResponse.json({
       success: true,
