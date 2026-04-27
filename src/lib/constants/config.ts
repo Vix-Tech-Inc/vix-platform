@@ -10,6 +10,12 @@ export const SITE_CONFIG = {
   phone: '+254 756283642',
 };
 
+export const LOGO = {
+  rounde: 'D:\Projects\Vix Inc\Vix-Platform\vix-website\src\assets\images\logos\Vix-Logo-Blue-Circular.png',
+  roundw: 'D:\Projects\Vix Inc\Vix-Platform\vix-website\src\assets\images\logos\Vix-Logo-White-Circular.png',
+  title: 'Vix Logo',
+}
+
 export const SERVICES = [
   {
     id: 'software',

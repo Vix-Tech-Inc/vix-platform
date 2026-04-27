@@ -7,10 +7,10 @@ import { Container } from '@/components/layout/Container';
 import { useLocationStore } from '@/lib/stores/locationStore';
 
 const stats = [
-  { label: 'Services', value: '3+' },
-  { label: 'Technologies', value: '20+' },
-  { label: 'Est.', value: '2026' },
-  { label: 'Location', value: 'Kenya' },
+  { label: 'Services provided', value: '3+' },
+  { label: 'ML Models Trained', value: '20+' },
+  { label: 'Since Est.', value: '2023' },
+  { label: 'Location HQ | Nairobi', value: 'Kenya' },
 ];
 
 const features = [
@@ -51,7 +51,7 @@ export function Hero() {
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium mb-3"
             >
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              Hello from {country.name}! Prices shown in {country.currency} <br /> Vision · Innovation · Excellence · Est. 2026
+              Hello from {country.name}! Prices are shown in {country.currency} <br /> Vision · Innovation · Excellence · Est. 2023
             </motion.div>
           )}
 
@@ -99,7 +99,7 @@ export function Hero() {
               href="/solutions"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl border border-gray-700 text-gray-300 font-semibold hover:border-primary hover:text-primary transition-all duration-200"
             >
-              Explore Services
+              Explore Our Services
             </Link>
           </motion.div>
 
@@ -130,7 +130,7 @@ export function Hero() {
           >
             {stats.map((stat) => (
               <div key={stat.label} className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-white mb-1">
+                <div className="text-2xl md:text-3xl font-bold text-orange-400 mb-1">
                   {stat.value}
                 </div>
                 <div className="text-sm text-gray-500">{stat.label}</div>

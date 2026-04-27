@@ -1,53 +1,64 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { Container } from './Container';
-import { SITE_CONFIG, SERVICES } from '@/lib/constants/config';
+import { SITE_CONFIG, SERVICES, LOGO } from '@/lib/constants/config';
 import { Mail, Phone, MapPin, Github, Linkedin, Twitter } from 'lucide-react';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-gray-900 text-gray-400">
+    <footer className="text-gray-400" style={{ backgroundColor: '#031244' }}>
       {/* Main Footer */}
       <Container>
         <div className="py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
           {/* Brand Column */}
           <div className="lg:col-span-1">
             <Link href="/" className="flex items-center gap-3 mb-4">
-              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-                <span className="text-white font-bold text-sm">VIX</span>
+              {/* Logo with round white 2px solid border */}
+              <div
+                className="rounded-full flex-shrink-0 overflow-hidden"
+                style={{ border: '2px solid white', lineHeight: 0 }}
+              >
+                <Image
+                  src={LOGO.roundw}
+                  alt={LOGO.title}
+                  width={44}
+                  height={44}
+                  className="rounded-full object-cover"
+                />
               </div>
-              <div>
+              <div className="hidden sm:block">
                 <span className="font-bold text-white text-lg leading-none block">
                   {SITE_CONFIG.name}
                 </span>
-                <span className="text-xs text-gray-500 leading-none">
+                <span className="text-xs text-gray-400 leading-none">
                   Incorporation
                 </span>
               </div>
             </Link>
-            <p className="text-sm leading-relaxed mb-6">
+            <p className="text-sm text-orange-400 leading-relaxed mb-6">
               {SITE_CONFIG.tagline}
             </p>
             {/* Social Links */}
             <div className="flex items-center gap-3">
               <a
                 href="#"
-                className="w-9 h-9 rounded-lg bg-gray-800 flex items-center justify-center hover:bg-primary transition-colors"
+                className="w-9 h-9 rounded-lg bg-gray-700 text-orange-400 flex items-center justify-center hover:bg-primary hover:text-white transition-colors"
                 aria-label="LinkedIn"
               >
                 <Linkedin size={16} />
               </a>
               <a
                 href="#"
-                className="w-9 h-9 rounded-lg bg-gray-800 flex items-center justify-center hover:bg-primary transition-colors"
+                className="w-9 h-9 rounded-lg bg-gray-700 text-orange-400 flex items-center justify-center hover:bg-primary hover:text-gray-300 transition-colors"
                 aria-label="GitHub"
               >
                 <Github size={16} />
               </a>
               <a
                 href="#"
-                className="w-9 h-9 rounded-lg bg-gray-800 flex items-center justify-center hover:bg-primary transition-colors"
+                className="w-9 h-9 rounded-lg bg-gray-700 text-orange-400 flex items-center justify-center hover:bg-primary hover:text-white transition-colors"
                 aria-label="Twitter"
               >
                 <Twitter size={16} />
@@ -57,7 +68,7 @@ export function Footer() {
 
           {/* Services Column */}
           <div>
-            <h4 className="text-white font-semibold mb-4">Services</h4>
+            <h4 className="text-orange-400 font-semibold mb-4">Services</h4>
             <ul className="space-y-3">
               {SERVICES.map((service) => (
                 <li key={service.id}>
@@ -74,7 +85,7 @@ export function Footer() {
 
           {/* Company Column */}
           <div>
-            <h4 className="text-white font-semibold mb-4">Company</h4>
+            <h4 className="text-orange-400 font-semibold mb-4">Company</h4>
             <ul className="space-y-3">
               {[
                 { label: 'About Us', href: '/about' },
@@ -97,14 +108,21 @@ export function Footer() {
 
           {/* Contact Column */}
           <div>
-            <h4 className="text-white font-semibold mb-4">Contact</h4>
+            <h4 className="text-orange-400 font-semibold mb-4">Contact</h4>
             <ul className="space-y-3">
               <li className="flex items-center gap-3 text-sm">
-                <MapPin size={15} className="text-primary flex-shrink-0" />
-                <span>{SITE_CONFIG.location}</span>
+                <MapPin size={15} className="text-orange-400 flex-shrink-0" />
+                <a
+                  href={`https://maps.google.com/?q=${encodeURIComponent(SITE_CONFIG.location)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors"
+                >
+                  {SITE_CONFIG.location}
+                </a>
               </li>
               <li className="flex items-center gap-3 text-sm">
-                <Mail size={15} className="text-primary flex-shrink-0" />
+                <Mail size={15} className="text-orange-400 flex-shrink-0" />
                 <a
                   href={`mailto:${SITE_CONFIG.email}`}
                   className="hover:text-white transition-colors"
@@ -113,7 +131,7 @@ export function Footer() {
                 </a>
               </li>
               <li className="flex items-center gap-3 text-sm">
-                <Phone size={15} className="text-primary flex-shrink-0" />
+                <Phone size={15} className="text-orange-400 flex-shrink-0" />
                 <a
                   href={`tel:${SITE_CONFIG.phone}`}
                   className="hover:text-white transition-colors"
@@ -127,10 +145,10 @@ export function Footer() {
       </Container>
 
       {/* Bottom Bar */}
-      <div className="border-t border-gray-800">
+      <div className="border-t border-gray-700" style={{ backgroundColor: '#3d3e41' }}>
         <Container>
           <div className="py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-300">
               © {currentYear} {SITE_CONFIG.name}. All rights reserved.
             </p>
             <p className="text-xs text-gray-500">
