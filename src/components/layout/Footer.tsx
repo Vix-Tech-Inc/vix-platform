@@ -20,13 +20,13 @@ export function Footer() {
                 className="rounded-full flex-shrink-0 overflow-hidden"
                 style={{ border: '2px solid white', lineHeight: 0 }}
               >
-                <Image
+                {/* <Image
                   src={LOGO.roundw}
                   alt={LOGO.title}
                   width={44}
                   height={44}
                   className="rounded-full object-cover"
-                />
+                /> */}
               </div>
               <div className="hidden sm:block">
                 <span className="font-bold text-white text-lg leading-none block">
@@ -145,7 +145,7 @@ export function Footer() {
       </Container>
 
       {/* Bottom Bar */}
-      <div className="border-t border-gray-700" style={{ backgroundColor: '#3d3e41' }}>
+      <div className="border-t border-gray-800" style={{ backgroundColor: '#292c35' }}>
         <Container>
           <div className="py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-xs text-gray-300">

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { chat, buildLocationAwarePrompt } from '@/lib/api/ai-provider';
+import { getOrCreateConversation, saveMessage,} from '@/lib/db/conversations';
+import { trackEvent } from '@/lib/db/analytics';
+import { v4 as uuidv4 } from 'uuid';
 
 // ─── Request validation ───────────────────────────────────────
 const chatSchema = z.object({
@@ -59,7 +62,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { messages, location } = parsed.data;
+    const { messages, location, sessionId } = parsed.data;
+    const session = sessionId || uuidv4();
+    const startTime = Date.now();
+
+     // Get or create conversation in DB
+    const conversation = await getOrCreateConversation(session, {
+      language: location?.language,
+      country: location?.country,
+      currency: location?.currency,
+    });
 
     // Build location-aware response
     const response = await chat(messages, {
@@ -73,10 +85,48 @@ export async function POST(request: NextRequest) {
     // Get AI response
     // const response = await chat(messages);
 
+    const responseTime = Date.now() - startTime;
+
+    // Save messages to DB (non-blocking)
+    if (conversation) {
+      const lastUserMessage = messages[messages.length - 1];
+      if (lastUserMessage?.role === 'user') {
+        saveMessage(conversation.id, {
+          role: 'user',
+          content: lastUserMessage.content,
+          language: location?.language,
+        }).catch(console.error);
+      }
+
+      saveMessage(conversation.id, {
+        role: 'assistant',
+        content: response.text,
+        aiProvider: response.provider,
+        responseTimeMs: responseTime,
+        language: location?.language,
+      }).catch(console.error);
+    }
+
+    // Track analytics (non-blocking)
+    trackEvent({
+      eventType: 'chat',
+      eventName: 'message_sent',
+      properties: {
+        provider: response.provider,
+        responseTime,
+        messageCount: messages.length,
+      },
+      sessionId: session,
+      country: location?.country,
+      countryCode: location?.countryCode,
+      language: location?.language,
+    }).catch(console.error);
+
     return NextResponse.json({
       success: true,
       message: response.text,
       provider: response.provider,
+      sessionId: session,
     });
 
   } catch (error) {
