@@ -20,13 +20,13 @@ export function Footer() {
                 className="rounded-full flex-shrink-0 overflow-hidden"
                 style={{ border: '2px solid white', lineHeight: 0 }}
               >
-                {/* <Image
-                  src={LOGO.roundw}
+                <Image
+                  src={LOGO.roundb}
                   alt={LOGO.title}
                   width={44}
                   height={44}
                   className="rounded-full object-cover"
-                /> */}
+                />
               </div>
               <div className="hidden sm:block">
                 <span className="font-bold text-white text-lg leading-none block">

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import './globals.css';
 import { Header } from '@/components/layout/Header';
 import { LocationDetector } from '@/components/location/LocationDetector';
@@ -39,20 +40,24 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const headersList = await headers();
+  const pathname = headersList.get('x-pathname') || '';
+  const isAdminPage = pathname.startsWith('/admin');
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <Header />
         <LocationDetector />
+        {!isAdminPage && <Header />}
         <main>{children}</main>
-        <Footer />
-        <VoiceWidget />
-        <ChatWidget />
+        {!isAdminPage && <Footer />}
+        {!isAdminPage && <VoiceWidget />}
+        {!isAdminPage && <ChatWidget />}
       </body>
     </html>
   );

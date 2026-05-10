@@ -19,6 +19,15 @@ export const supabaseAdmin = createClient(
   }
 );
 
+// Add this above your Lead type
+export type UploadedFile = {
+  name: string;
+  url: string;
+  size: number;
+  type: string;
+  uploaded_at?: string;
+};
+
 // ─── Database Types ───────────────────────────────────────────
 export type Lead = {
   id: string;
@@ -42,7 +51,7 @@ export type Lead = {
   status: string;
   priority: string;
   source?: string;
-  uploaded_files?: any[];
+  uploaded_files?: UploadedFile[];
   notes?: string;
   assigned_to?: string;
   is_archived: boolean;
@@ -100,7 +109,7 @@ export type AnalyticsEvent = {
   created_at: string;
   event_type: string;
   event_name: string;
-  properties?: Record<string, any>;
+  properties?: Record<string, string | number | boolean | null | Record<string, string | number | boolean | null>>;
   session_id?: string;
   lead_id?: string;
   country?: string;

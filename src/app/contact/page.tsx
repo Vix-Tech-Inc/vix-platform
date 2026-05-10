@@ -14,11 +14,11 @@ import {
 import { SITE_CONFIG } from '@/lib/constants/config';
 
 const services = [
-  'Software Development',
-  'Data Analytics & Big Data',
-  'AI & Machine Learning',
-  'Technical Consulting',
-  'Not sure yet',
+  { label: 'Software Development', value: 'software' },
+  { label: 'Data Analytics & Big Data', value: 'data' },
+  { label: 'AI & Machine Learning', value: 'ai' },
+  { label: 'Technical Consulting', value: 'multiple' },
+  { label: 'Not sure yet', value: 'unknown' },
 ];
 
 const budgets = [
@@ -53,6 +53,8 @@ const contactInfo = [
   },
 ];
 
+type FormField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
 export default function ContactPage() {
   const [formData, setFormData] = useState({
     name: '',
@@ -65,43 +67,52 @@ export default function ContactPage() {
   });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-  setFormData({ ...formData, [e.target.name]: e.target.value });
-};
+  const handleChange = (e: React.ChangeEvent<FormField>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (error) setError('');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
+    e.preventDefault();
+    setLoading(true);
+    setError('');
 
-  try {
-    // Save to Supabase via API
-    const response = await fetch('/api/leads/create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone,
-        company: formData.company,
-        service: formData.service,
-        budget: formData.budget,
-        message: formData.message,
-        source: 'contact_form',
-      }),
-    });
+    try {
+      const response = await fetch('/api/leads/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          company: formData.company,
+          service: formData.service,
+          budget: formData.budget,
+          message: formData.message,
+          source: 'contact_form',
+        }),
+      });
 
-    if (!response.ok) throw new Error('Submission failed');
+      const result = await response.json();
 
-    setSubmitted(true);
-  } catch (error) {
-    console.error('Contact form error:', error);
-    // Still show success to user
-    setSubmitted(true);
-  } finally {
-    setLoading(false);
-  }
-};
+      if (!response.ok) {
+        throw new Error(result.error || 'Submission failed');
+      }
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error('Contact form error:', err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="pt-20">
@@ -142,15 +153,16 @@ export default function ContactPage() {
                 Get in Touch
               </h2>
               <p className="text-gray-500 mb-8 leading-relaxed">
-                We work with startups, SMEs, and enterprises across East
-                Africa and globally. No project is too small or too complex
-                — let&apos;s talk.
+                We work with startups, SMEs, and enterprises across East Africa
+                and globally. No project is too small or too complex —
+                let&apos;s talk.
               </p>
 
               <div className="space-y-6 mb-10">
                 {contactInfo.map((item) => {
                   const Icon = item.icon;
                   return (
+
                     <a
                       key={item.label}
                       href={item.href}
@@ -182,8 +194,8 @@ export default function ContactPage() {
                   Fast Response Guarantee
                 </div>
                 <p className="text-emerald-600 text-xs leading-relaxed">
-                  We respond to all inquiries within 24 hours on business
-                  days. For urgent projects, call us directly.
+                  We respond to all inquiries within 24 hours on business days.
+                  For urgent projects, call us directly.
                 </p>
               </div>
             </div>
@@ -201,8 +213,8 @@ export default function ContactPage() {
                       Message Received!
                     </h3>
                     <p className="text-gray-500 mb-2">
-                      Thank you for reaching out. We&apos;ll review your project
-                      and get back to you within 24 hours.
+                      Thank you for reaching out. We&apos;ll review your
+                      project and get back to you within 24 hours.
                     </p>
                     <p className="text-sm text-gray-400">
                       A confirmation has been sent to{' '}
@@ -215,6 +227,13 @@ export default function ContactPage() {
                   onSubmit={handleSubmit}
                   className="space-y-6 p-8 rounded-2xl border border-gray-100 bg-gray-50"
                 >
+                  {/* Error banner */}
+                  {error && (
+                    <div className="px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-red-600 text-sm">
+                      {error}
+                    </div>
+                  )}
+
                   {/* Name & Email */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div>
@@ -292,8 +311,8 @@ export default function ContactPage() {
                       >
                         <option value="">Select a service</option>
                         {services.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
+                          <option key={s.value} value={s.value}>
+                            {s.label}
                           </option>
                         ))}
                       </select>

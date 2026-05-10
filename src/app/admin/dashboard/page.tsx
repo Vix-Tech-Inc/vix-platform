@@ -15,8 +15,12 @@ import {
   BarChart3,
   Brain,
   Clock,
+  LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
+import { LOGO } from '@/lib/constants/config';
+
 
 interface DashboardStats {
   leads: {
@@ -49,7 +53,7 @@ const serviceColors: Record<string, string> = {
   unknown: '#6B7280',
 };
 
-const serviceIcons: Record<string, any> = {
+const serviceIcons: Record<string, LucideIcon> = {
   software: Code2,
   data: BarChart3,
   ai: Brain,
@@ -99,15 +103,25 @@ export default function AdminDashboard() {
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-                <span className="text-white font-bold text-sm">VIX</span>
+              {/* Logo with round white 2px solid border */}
+              <div
+                className="rounded-full shrink-0 overflow-hidden"
+                style={{ border: '2px solid white', lineHeight: 0 }}
+              >
+                <Image
+                  src={LOGO.roundw}
+                  alt={LOGO.title}
+                  width={44}
+                  height={44}
+                  className="rounded-full object-cover"
+                />
               </div>
               <div>
                 <h1 className="text-white font-bold text-lg">
                   Admin Dashboard
                 </h1>
                 <p className="text-gray-400 text-xs">
-                  VIX Technologies Platform
+                  Vix Technologies Platform
                 </p>
               </div>
             </div>
@@ -367,7 +381,7 @@ export default function AdminDashboard() {
                                 width: `${Math.round(
                                   ((count as number) /
                                     (stats?.leads?.total || 1)) *
-                                    100
+                                  100
                                 )}%`,
                               }}
                             />

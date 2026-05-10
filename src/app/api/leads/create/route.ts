@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createLead, findLeadByEmail } from '@/lib/db/leads';
 import { trackEvent } from '@/lib/db/analytics';
+import { handleNewLead } from '@/lib/email/send';
+import type { Lead } from '@/lib/api/supabase';
 
 const leadSchema = z.object({
   name: z.string().min(2).max(100),
@@ -18,8 +20,16 @@ const leadSchema = z.object({
   language: z.string().optional(),
   source: z.string().optional(),
   requirements: z.array(z.string()).optional(),
-  uploadedFiles: z.array(z.any()).optional(),
+  uploadedFiles: z.array(z.object({
+    name: z.string(),
+    url: z.string(),
+    size: z.number(),
+    type: z.string(),
+    uploaded_at: z.string().optional(),
+  })).optional(),
 });
+
+type ServiceInterest = Lead['service_interest'];
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,27 +38,25 @@ export async function POST(request: NextRequest) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Invalid lead data', details: parsed.error.errors },
+        { error: 'Invalid lead data', details: parsed.error.issues, },
         { status: 400 }
       );
     }
 
     const data = parsed.data;
 
-    // Check for existing lead with same email
+    // Return early if this email already exists
     const existing = await findLeadByEmail(data.email);
-
     if (existing) {
-      // Update existing lead rather than create duplicate
       return NextResponse.json({
         success: true,
         leadId: existing.id,
         isExisting: true,
-        message: 'Lead updated',
+        message: 'Lead already exists',
       });
     }
 
-    // Create new lead
+    // Persist the new lead
     const lead = await createLead({
       name: data.name,
       email: data.email.toLowerCase(),
@@ -59,7 +67,7 @@ export async function POST(request: NextRequest) {
       city: data.city,
       currency: data.currency,
       language: data.language,
-      service_interest: (data.service as any) || 'unknown',
+      service_interest: (data.service as ServiceInterest) ?? 'unknown',
       project_description: data.message,
       budget_range: data.budget,
       requirements: data.requirements,
@@ -74,7 +82,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Track event (non-blocking)
+    // Fire emails + analytics without blocking the response
+    handleNewLead(lead).catch(console.error);
+
     trackEvent({
       eventType: 'lead',
       eventName: 'lead_created',

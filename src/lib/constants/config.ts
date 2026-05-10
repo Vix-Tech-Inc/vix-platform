@@ -11,8 +11,8 @@ export const SITE_CONFIG = {
 };
 
 export const LOGO = {
-  rounde: 'D:\Projects\Vix Inc\Vix-Platform\vix-website\src\assets\images\logos\Vix-Logo-Blue-Circular.png',
-  roundw: 'D:\Projects\Vix Inc\Vix-Platform\vix-website\src\assets\images\logos\Vix-Logo-White-Circular.png',
+  roundb: '/images/logos/Vix-Logo-Blue-Circular.png', // blue version
+  roundw: '/images/logos/Vix-Logo-White-Circular.png', // white version
   title: 'Vix Logo',
 }
 
