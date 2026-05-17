@@ -23,6 +23,7 @@
     "react-dropzone": "^15.0.0",
     "recharts": "^3.8.1",
     "resend": "^6.12.3",
+    "sharp": "^0.34.5",
     "uuid": "^13.0.0",
     "wavesurfer.js": "^7.12.5",
     "xlsx": "^0.18.5"
@@ -30,7 +31,7 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.80.0",
     "@hookform/resolvers": "^5.2.2",
-    "@next/bundle-analyzer": "^16.2.2",
+    "@next/bundle-analyzer": "^16.2.6",
     "@supabase/supabase-js": "^2.102.1",
     "@tailwindcss/postcss": "^4",
     "@types/accepts": "^1.3.7",

@@ -13,10 +13,53 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vixtech.co.ke';
+
 export const metadata: Metadata = {
-  title: 'Data Analytics & Big Data',
+  metadataBase: new URL(SITE_URL),
+  title: 'Data Analytics & Big Data Solutions | East Africa',
   description:
-    'Transform raw data into strategic intelligence. Data pipelines, warehouses, dashboards, and predictive analytics.',
+    'Transform raw data into strategic intelligence. Vix Technologies builds data warehouses, ETL pipelines, BI dashboards, and predictive analytics systems for businesses across East Africa. BigQuery, Snowflake, Power BI, and more.',
+  keywords: [
+    'data analytics Kenya',
+    'big data solutions East Africa',
+    'data warehouse Kenya',
+    'business intelligence Nairobi',
+    'ETL pipeline development Africa',
+    'predictive analytics Kenya',
+    'Power BI Tableau Kenya',
+    'BigQuery Snowflake East Africa',
+    'data engineering Kenya',
+    'real-time analytics Africa',
+    'data strategy consulting Kenya',
+    'BI dashboard Nairobi',
+  ],
+  openGraph: {
+    title: 'Data Analytics & Big Data Solutions — Vix Technologies',
+    description:
+      'Data warehouses, ETL pipelines, BI dashboards, and predictive analytics that turn raw data into your competitive edge.',
+    url: `${SITE_URL}/solutions/data-intelligence`,
+    siteName: 'Vix Technologies',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Vix Technologies Data Intelligence' }],
+    type: 'website',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Data Analytics & Big Data — Vix Technologies',
+    description:
+      'Data pipelines, warehouses, and dashboards that transform raw data into strategic business intelligence across East Africa.',
+    images: ['/og-image.png'],
+    creator: '@vixtech',
+  },
+  alternates: {
+    canonical: `${SITE_URL}/solutions/data-intelligence`,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
 };
 
 const offerings = [

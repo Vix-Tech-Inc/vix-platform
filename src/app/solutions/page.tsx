@@ -3,9 +3,48 @@ import { Container } from '@/components/layout/Container';
 import { Code2, BarChart3, Brain, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vixtech.co.ke';
+
 export const metadata: Metadata = {
-  title: 'Solutions',
-  description: 'Explore Vix Technologies three core service offerings.',
+  metadataBase: new URL(SITE_URL),
+  title: 'Solutions — Software, Data & AI Services',
+  description:
+    'Explore Vix Technologies three specialized service offerings: custom software development, data analytics & big data, and AI & machine learning solutions for businesses across East Africa.',
+  keywords: [
+    'technology solutions Kenya',
+    'software development services Nairobi',
+    'data analytics services East Africa',
+    'AI machine learning solutions Africa',
+    'tech services Kenya',
+    'digital transformation East Africa',
+    'Vix Technologies solutions',
+  ],
+  openGraph: {
+    title: 'Our Solutions — Vix Technologies',
+    description:
+      'Three specialized service offerings covering the full spectrum of modern technology transformation — software, data, and AI.',
+    url: `${SITE_URL}/solutions`,
+    siteName: 'Vix Technologies',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Vix Technologies Solutions' }],
+    type: 'website',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Our Solutions — Vix Technologies',
+    description:
+      'Software development, data analytics, and AI/ML solutions for businesses across East Africa and globally.',
+    images: ['/og-image.png'],
+    creator: '@vixtech',
+  },
+  alternates: {
+    canonical: `${SITE_URL}/solutions`,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
 };
 
 const solutions = [

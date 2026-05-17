@@ -14,10 +14,53 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vixtech.co.ke';
+
 export const metadata: Metadata = {
-  title: 'Software Development & Consulting',
+  metadataBase: new URL(SITE_URL),
+  title: 'Custom Software Development & Consulting | Nairobi, Kenya',
   description:
-    'Enterprise-grade custom software development. Web apps, mobile apps, APIs, and system integrations built for scale.',
+    'Enterprise-grade custom software development in Nairobi, Kenya. Web apps, mobile apps, APIs, DevOps, and MVP development for startups and enterprises across East Africa. Built with Next.js, React, Node.js, and more.',
+  keywords: [
+    'custom software development Kenya',
+    'web application development Nairobi',
+    'mobile app development East Africa',
+    'API development Kenya',
+    'MVP development startup Kenya',
+    'enterprise software Kenya',
+    'Next.js development Nairobi',
+    'React development Kenya',
+    'software consulting East Africa',
+    'DevOps Kenya',
+    'system architecture Kenya',
+    'software company Nairobi',
+  ],
+  openGraph: {
+    title: 'Custom Software Development & Consulting — Vix Technologies',
+    description:
+      'Enterprise-grade web apps, mobile apps, APIs, and distributed systems built for scale. Serving startups and enterprises across East Africa and globally.',
+    url: `${SITE_URL}/solutions/software-development`,
+    siteName: 'Vix Technologies',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Vix Technologies Software Development' }],
+    type: 'website',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Custom Software Development — Vix Technologies',
+    description:
+      'Web apps, mobile apps, APIs, and system architecture built to scale. Enterprise-grade software from Nairobi, Kenya.',
+    images: ['/og-image.png'],
+    creator: '@vixtech',
+  },
+  alternates: {
+    canonical: `${SITE_URL}/solutions/software-development`,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
 };
 
 const offerings = [
@@ -65,7 +108,7 @@ const offerings = [
   },
 ];
 
-const process = [
+const devProcess = [
   { step: '01', title: 'Discovery', desc: 'Requirements gathering and technical scoping' },
   { step: '02', title: 'Architecture', desc: 'System design and technology selection' },
   { step: '03', title: 'Development', desc: 'Agile sprints with weekly demos' },
@@ -242,9 +285,9 @@ export default function SoftwareDevelopmentPage() {
             </p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {process.map((item, index) => (
+            {devProcess.map((item, index) => (
               <div key={item.step} className="text-center relative">
-                {index < process.length - 1 && (
+                {index < devProcess.length - 1 && (
                   <div className="hidden lg:block absolute top-8 left-1/2 w-full h-px bg-blue-100" />
                 )}
                 <div className="w-16 h-16 rounded-full bg-blue-600 text-white font-bold text-lg flex items-center justify-center mx-auto mb-3 relative z-10">

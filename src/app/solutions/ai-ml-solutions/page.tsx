@@ -14,10 +14,53 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vixtech.co.ke';
+
 export const metadata: Metadata = {
-  title: 'AI & Machine Learning Solutions',
+  metadataBase: new URL(SITE_URL),
+  title: 'AI & Machine Learning Solutions | Kenya & East Africa',
   description:
-    'Custom AI and ML solutions. LLM integration, computer vision, NLP, and intelligent automation for forward-thinking businesses.',
+    'Custom AI and machine learning solutions for businesses in Kenya and East Africa. LLM integration, computer vision, NLP, intelligent automation, and multi-agent AI systems. Built with Claude, GPT-4, PyTorch, and LangChain.',
+  keywords: [
+    'AI solutions Kenya',
+    'machine learning East Africa',
+    'LLM integration Kenya',
+    'GPT-4 Claude API Africa',
+    'computer vision Kenya',
+    'NLP solutions East Africa',
+    'intelligent automation Kenya',
+    'AI agents Africa',
+    'predictive AI Kenya',
+    'generative AI solutions East Africa',
+    'RAG systems Kenya',
+    'AI consulting Nairobi',
+  ],
+  openGraph: {
+    title: 'AI & Machine Learning Solutions — Vix Technologies',
+    description:
+      'LLM integration, computer vision, intelligent automation, and AI agent systems for forward-thinking businesses in East Africa and globally.',
+    url: `${SITE_URL}/solutions/ai-ml-solutions`,
+    siteName: 'Vix Technologies',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Vix Technologies AI & ML Solutions' }],
+    type: 'website',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AI & Machine Learning Solutions — Vix Technologies',
+    description:
+      'Custom LLM integrations, computer vision, NLP, and AI agent systems for businesses across East Africa.',
+    images: ['/og-image.png'],
+    creator: '@vixtech',
+  },
+  alternates: {
+    canonical: `${SITE_URL}/solutions/ai-ml-solutions`,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
 };
 
 const offerings = [

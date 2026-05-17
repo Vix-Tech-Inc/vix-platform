@@ -12,10 +12,51 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vixtech.co.ke';
+
 export const metadata: Metadata = {
-  title: 'About Vix Technologies',
+  metadataBase: new URL(SITE_URL),
+  title: 'About Vix Technologies | Tech Company Nairobi, Kenya',
   description:
-    'Learn about Vix Technologies — our mission, vision, values, and the team building the future of technology in East Africa.',
+    'Vix Technologies is a next-generation technology company founded in Nairobi, Kenya. Learn about our mission to accelerate digital transformation across Africa, our values, our three subsidiaries, and our roadmap to 2028.',
+  keywords: [
+    'Vix Technologies about',
+    'tech company Nairobi Kenya',
+    'technology startup East Africa',
+    'software company Kenya',
+    'African tech company',
+    'digital transformation Africa',
+    'Vix Technologies mission',
+    'technology consulting Kenya',
+    'AI company Nairobi',
+    'data company East Africa',
+  ],
+  openGraph: {
+    title: 'About Vix Technologies — Building Africa\'s Digital Future',
+    description:
+      'Founded in Nairobi, Kenya. Our mission is to accelerate digital transformation for businesses across Africa — through world-class software, data, and AI solutions.',
+    url: `${SITE_URL}/about`,
+    siteName: 'Vix Technologies',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'About Vix Technologies' }],
+    type: 'website',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'About Vix Technologies — Nairobi, Kenya',
+    description:
+      'A next-generation technology company building digital infrastructure for East Africa and beyond. Learn our story, mission, and vision.',
+    images: ['/og-image.png'],
+    creator: '@vixtech',
+  },
+  alternates: {
+    canonical: `${SITE_URL}/about`,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
+  },
 };
 
 const values = [
