@@ -7,6 +7,7 @@ import { Footer } from '@/components/layout/Footer';
 import { VoiceWidget } from '@/components/voice/VoiceWidget';
 import { ChatWidget } from '@/components/chat/ChatWidget';
 import { SITE_CONFIG } from '@/lib/constants/config';
+import { PageTracker } from '@/components/analytics/PageTracker';
 
 export const metadata: Metadata = {
   title: {
@@ -53,6 +54,7 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body>
         <LocationDetector />
+        <PageTracker />
         {!isAdminPage && <Header />}
         <main>{children}</main>
         {!isAdminPage && <Footer />}

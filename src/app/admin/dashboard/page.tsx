@@ -18,9 +18,6 @@ import {
   LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { LOGO } from '@/lib/constants/config';
-
 
 interface DashboardStats {
   leads: {
@@ -98,35 +95,17 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-950">
-      {/* Header */}
-      <div className="border-b border-gray-800 bg-gray-900">
+      {/* Page header */}
+      {/* <div className="border-b border-gray-800 bg-gray-900/50">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              {/* Logo with round white 2px solid border */}
-              <div
-                className="rounded-full shrink-0 overflow-hidden"
-                style={{ border: '2px solid white', lineHeight: 0 }}
-              >
-                <Image
-                  src={LOGO.roundw}
-                  alt={LOGO.title}
-                  width={44}
-                  height={44}
-                  className="rounded-full object-cover"
-                />
-              </div>
-              <div>
-                <h1 className="text-white font-bold text-lg">
-                  Admin Dashboard
-                </h1>
-                <p className="text-gray-400 text-xs">
-                  Vix Technologies Platform
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
+            {/* <div>
+              <h1 className="text-white font-bold text-xl">Dashboard</h1>
+              <p className="text-gray-400 text-xs mt-0.5">
+                Overview of platform performance
+              </p>
+            </div> 
+            <div className="flex items-center gap-3">
               <p className="text-gray-500 text-xs flex items-center gap-1">
                 <Clock size={12} />
                 Updated {lastUpdated.toLocaleTimeString()}
@@ -136,31 +115,18 @@ export default function AdminDashboard() {
                 disabled={loading}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition-colors text-sm"
               >
-                <RefreshCw
-                  size={14}
-                  className={loading ? 'animate-spin' : ''}
-                />
+                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                 Refresh
               </button>
-              <Link
-                href="/admin/leads"
-                className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-600 transition-colors"
-              >
-                View Leads
-              </Link>
-              <Link
-                href="/"
-                className="px-4 py-2 rounded-lg bg-gray-800 text-gray-300 text-sm hover:bg-gray-700 transition-colors flex items-center gap-2"
-              >
-                <Eye size={14} />
-                View Site
-              </Link>
             </div>
           </div>
         </div>
-      </div>
+      </div> */}
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      {/*Left NavBar */}
+      
+
+      <div className="max-w-7xl mx-auto px-2 py-8">
         {loading && !stats ? (
           <div className="flex items-center justify-center h-64">
             <div className="flex flex-col items-center gap-4">
@@ -174,73 +140,88 @@ export default function AdminDashboard() {
         ) : (
           <>
             {/* KPI Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              {[
-                {
-                  label: 'Total Leads',
-                  value: stats?.leads?.total || 0,
-                  icon: Users,
-                  color: '#0066FF',
-                  change: '+12%',
-                },
-                {
-                  label: 'Hot Leads',
-                  value: stats?.leads?.hotLeads || 0,
-                  icon: Zap,
-                  color: '#EF4444',
-                  change: 'Score 80+',
-                },
-                {
-                  label: 'Chat Opens',
-                  value: stats?.analytics?.chatOpens || 0,
-                  icon: MessageSquare,
-                  color: '#9D4EDD',
-                  change: 'Last 30 days',
-                },
-                {
-                  label: 'Page Views',
-                  value: stats?.analytics?.pageViews || 0,
-                  icon: TrendingUp,
-                  color: '#00C896',
-                  change: 'Last 30 days',
-                },
-              ].map((kpi, index) => {
-                const Icon = kpi.icon;
-                return (
-                  <motion.div
-                    key={kpi.label}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.08 }}
-                    className="p-6 rounded-2xl bg-gray-900 border border-gray-800"
-                  >
-                    <div className="flex items-center justify-between mb-4">
-                      <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center"
-                        style={{
-                          backgroundColor: `${kpi.color}20`,
-                        }}
-                      >
-                        <Icon
-                          size={20}
-                          style={{ color: kpi.color }}
-                        />
+            <div className='flex items-center gap-1'>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                {[
+                  {
+                    label: 'Total Leads',
+                    value: stats?.leads?.total || 0,
+                    icon: Users,
+                    color: '#0066FF',
+                    change: '+12%',
+                  },
+                  {
+                    label: 'Hot Leads',
+                    value: stats?.leads?.hotLeads || 0,
+                    icon: Zap,
+                    color: '#EF4444',
+                    change: 'Score 80+',
+                  },
+                  {
+                    label: 'Chat Opens',
+                    value: stats?.analytics?.chatOpens || 0,
+                    icon: MessageSquare,
+                    color: '#9D4EDD',
+                    change: 'Last 30 days',
+                  },
+                  {
+                    label: 'Page Views',
+                    value: stats?.analytics?.pageViews || 0,
+                    icon: TrendingUp,
+                    color: '#00C896',
+                    change: 'Last 30 days',
+                  },
+                ].map((kpi, index) => {
+                  const Icon = kpi.icon;
+                  return (
+                    <motion.div
+                      key={kpi.label}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.08 }}
+                      className="p-6 rounded-2xl bg-gray-900 border border-gray-800"
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <div
+                          className="w-10 h-10 rounded-xl flex items-center justify-center"
+                          style={{
+                            backgroundColor: `${kpi.color}20`,
+                          }}
+                        >
+                          <Icon
+                            size={20}
+                            style={{ color: kpi.color }}
+                          />
+                        </div>
+                        <span className="text-xs text-gray-500">
+                          {kpi.change}
+                        </span>
                       </div>
-                      <span className="text-xs text-gray-500">
-                        {kpi.change}
-                      </span>
-                    </div>
-                    <div className="text-3xl font-bold text-white mb-1">
-                      {kpi.value.toLocaleString()}
-                    </div>
-                    <div className="text-sm text-gray-400">
-                      {kpi.label}
-                    </div>
-                  </motion.div>
-                );
-              })}
+                      <div className="text-3xl font-bold text-white mb-1">
+                        {kpi.value.toLocaleString()}
+                      </div>
+                      <div className="text-sm text-gray-400">
+                        {kpi.label}
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-3">
+                <p className="text-gray-500 text-xs flex items-center gap-1">
+                  <Clock size={12} />
+                  Updated {lastUpdated.toLocaleTimeString()}
+                </p>
+                <button
+                  onClick={fetchStats}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition-colors text-sm"
+                >
+                  <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                  Refresh
+                </button>
+              </div>
             </div>
-
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
               {/* Lead Status Breakdown */}
               <motion.div
@@ -477,6 +458,12 @@ export default function AdminDashboard() {
                   href: '/admin/leads',
                   icon: Users,
                   color: '#0066FF',
+                },
+                {
+                  label: 'Analytics',
+                  href: '/admin/analytics',
+                  icon: BarChart3,
+                  color: '#9D4EDD',
                 },
                 {
                   label: 'New Leads',

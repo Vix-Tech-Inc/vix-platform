@@ -81,7 +81,19 @@ export function ChatWidget() {
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
-            onClick={() => setIsOpen(true)}
+            // Find the button onClick and update:
+            onClick={() => {
+              setIsOpen(true);
+              // Track
+              fetch('/api/analytics/track', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  eventType: 'engagement',
+                  eventName: 'chat_opened',
+                }),
+              }).catch(() => { });
+            }}
             className="fixed bottom-6 right-28 z-50 w-14 h-14 rounded-full bg-primary text-white shadow-lg shadow-primary/30 hover:shadow-xl transition-shadow flex items-center justify-center group"
           >
             <MessageCircle size={24} className="group-hover:scale-110 transition-transform" />
@@ -126,11 +138,11 @@ export function ChatWidget() {
                       'w-1.5 h-1.5 rounded-full inline-block',
                       isRecording ? 'bg-red-400 animate-pulse'
                         : isSpeaking ? 'bg-yellow-300 animate-pulse'
-                        : 'bg-emerald-400'
+                          : 'bg-emerald-400'
                     )} />
                     {isRecording ? 'Listening...'
                       : isSpeaking ? `${currentAgentInfo.name} speaking...`
-                      : currentAgentInfo.title}
+                        : currentAgentInfo.title}
                   </p>
                 </div>
               </div>
