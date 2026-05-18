@@ -2,9 +2,7 @@ import { supabaseAdmin } from '@/lib/api/supabase';
 import type { Lead } from '@/lib/api/supabase';
 
 // ─── Create Lead ──────────────────────────────────────────────
-export async function createLead(
-  data: Partial<Lead>
-): Promise<Lead | null> {
+export async function createLead(data: Partial<Lead>): Promise<Lead | null> {
   const { data: lead, error } = await supabaseAdmin
     .from('leads')
     .insert({
@@ -54,15 +52,14 @@ export async function getLeads(filters?: {
     .order('created_at', { ascending: false });
 
   if (filters?.status) query = query.eq('status', filters.status);
-  if (filters?.service)
-    query = query.eq('service_interest', filters.service);
-  if (filters?.country)
-    query = query.eq('country_code', filters.country);
+  if (filters?.service) query = query.eq('service_interest', filters.service);
+  if (filters?.country) query = query.eq('country_code', filters.country);
   if (filters?.limit) query = query.limit(filters.limit);
-  if (filters?.offset) query = query.range(
-    filters.offset,
-    (filters.offset || 0) + (filters.limit || 20) - 1
-  );
+  if (filters?.offset)
+    query = query.range(
+      filters.offset,
+      (filters.offset || 0) + (filters.limit || 20) - 1
+    );
 
   const { data, error, count } = await query;
 
@@ -107,9 +104,7 @@ export async function updateLead(
 }
 
 // ─── Find lead by email ───────────────────────────────────────
-export async function findLeadByEmail(
-  email: string
-): Promise<Lead | null> {
+export async function findLeadByEmail(email: string): Promise<Lead | null> {
   const { data, error } = await supabaseAdmin
     .from('leads')
     .select('*')
@@ -141,8 +136,7 @@ export async function getLeadStats() {
   const byService = data.reduce(
     (acc, lead) => {
       if (lead.service_interest) {
-        acc[lead.service_interest] =
-          (acc[lead.service_interest] || 0) + 1;
+        acc[lead.service_interest] = (acc[lead.service_interest] || 0) + 1;
       }
       return acc;
     },
@@ -173,9 +167,8 @@ export async function getLeadStats() {
     avgScore: Math.round(avgScore),
     topCountries,
     hotLeads: data.filter((l) => l.lead_score >= 80).length,
-    warmLeads: data.filter(
-      (l) => l.lead_score >= 50 && l.lead_score < 80
-    ).length,
+    warmLeads: data.filter((l) => l.lead_score >= 50 && l.lead_score < 80)
+      .length,
     coldLeads: data.filter((l) => l.lead_score < 50).length,
   };
 }
@@ -188,26 +181,10 @@ function calculateLeadScore(data: Partial<Lead>): number {
   if (data.company) score += 10;
   if (data.project_description && data.project_description.length > 20)
     score += 15;
-  if (
-    data.budget_range &&
-    data.budget_range !== 'Not specified'
-  )
-    score += 15;
-  if (
-    data.timeline &&
-    data.timeline !== 'Not specified'
-  )
-    score += 10;
-  if (
-    data.uploaded_files &&
-    data.uploaded_files.length > 0
-  )
-    score += 10;
-  if (
-    data.service_interest &&
-    data.service_interest !== 'unknown'
-  )
-    score += 10;
+  if (data.budget_range && data.budget_range !== 'Not specified') score += 15;
+  if (data.timeline && data.timeline !== 'Not specified') score += 10;
+  if (data.uploaded_files && data.uploaded_files.length > 0) score += 10;
+  if (data.service_interest && data.service_interest !== 'unknown') score += 10;
   return Math.min(score, 100);
 }
 

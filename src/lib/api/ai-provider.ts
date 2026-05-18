@@ -129,7 +129,7 @@ async function openaiChat(messages: AIMessage[]): Promise<AIResponse> {
 
 // ─── Mock Provider ────────────────────────────────────────────
 const mockResponses = [
-  "Hi! I'm Amica, your AI assistant from Vix Technologies. We specialize in Software Development, Data Analytics, and AI solutions. How can I help you today?",
+  // "Hi! I'm Amica, your AI assistant from Vix Technologies. We specialize in Software Development, Data Analytics, and AI solutions. How can I help you today?",
   "Great question! Vix Technologies offers custom software development starting from $2,000. We build web apps, mobile apps, and system integrations. Would you like to discuss your specific project?",
   "We'd love to help with that! Our team has expertise in React, Next.js, Node.js, Python, and cloud platforms like AWS and Azure. What kind of solution are you looking to build?",
   "For AI and machine learning projects, we work with cutting-edge tools including Claude, GPT-4, PyTorch, and TensorFlow. Our AI solutions start from $10,000. Shall I connect you with our AI specialist?",

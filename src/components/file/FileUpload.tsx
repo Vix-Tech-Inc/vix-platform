@@ -6,9 +6,10 @@ import { useFileUpload } from '@/lib/hooks/useFileUpload';
 
 interface FileUploadProps {
   className?: string;
+  onUploaded?: () => void;
 }
 
-export function FileUpload({ className }: FileUploadProps) {
+export function FileUpload({ className, onUploaded }: FileUploadProps) {
   const {
     files,
     isProcessing,
@@ -16,10 +17,15 @@ export function FileUpload({ className }: FileUploadProps) {
     removeFile,
   } = useFileUpload();
 
+  const handleFiles = async (newFiles: File[]) => {
+    await uploadMultiple(newFiles);
+    onUploaded?.();
+  };
+
   return (
     <div className={className}>
       <FileDropzone
-        onFiles={uploadMultiple}
+        onFiles={handleFiles}
         isProcessing={isProcessing}
         maxFiles={5}
       />

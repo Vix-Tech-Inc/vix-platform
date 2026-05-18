@@ -1,16 +1,27 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { Geist, Geist_Mono } from 'next/font/google';
+// import dynamic from 'next/dynamic';
 import './globals.css';
 import { Header } from '@/components/layout/Header';
 import { LocationDetector } from '@/components/location/LocationDetector';
 import { Footer } from '@/components/layout/Footer';
-import { VoiceWidget } from '@/components/voice/VoiceWidget';
-import { ChatWidget } from '@/components/chat/ChatWidget';
 import { SITE_CONFIG } from '@/lib/constants/config';
 import { PageTracker } from '@/components/analytics/PageTracker';
+import { Widgets } from '@/components/layout/Widgets';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vixtech.co.ke';
+
+// ── Lazy-loaded widgets (excluded from initial bundle) ─────────────────
+// const VoiceWidget = dynamic(
+//   () => import('@/components/voice/VoiceWidget').then((m) => ({ default: m.VoiceWidget })),
+//   { ssr: false }
+// );
+
+// const ChatWidget = dynamic(
+//   () => import('@/components/chat/ChatWidget').then((m) => ({ default: m.ChatWidget })),
+//   { ssr: false }
+// );
 
 // ── Fonts ──────────────────────────────────────────────────────────────
 const geistSans = Geist({
@@ -156,25 +167,24 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
       <head>
-        {/* Preconnect to key origins */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://api.elevenlabs.io" />
-
-        {/* JSON-LD */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
         />
       </head>
-      <body className={`antialiased min-h-screen flex flex-col bg-white text-gray-900`}>
+      <body className="antialiased min-h-screen flex flex-col bg-white text-gray-900">
         <LocationDetector />
         <PageTracker />
         {!isAdminPage && <Header />}
         <main className="flex-1">{children}</main>
         {!isAdminPage && <Footer />}
-        {!isAdminPage && <VoiceWidget />}
-        {!isAdminPage && <ChatWidget />}
+        {/* {!isAdminPage && <VoiceWidget />}
+        {!isAdminPage && <ChatWidget />} 
+         // replace with: */}
+        {!isAdminPage && <Widgets />}
       </body>
     </html>
   );

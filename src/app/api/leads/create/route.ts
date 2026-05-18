@@ -20,25 +20,33 @@ const leadSchema = z.object({
   language: z.string().optional(),
   source: z.string().optional(),
   requirements: z.array(z.string()).optional(),
-  uploadedFiles: z.array(z.object({
-    name: z.string(),
-    url: z.string(),
-    size: z.number(),
-    type: z.string(),
-    uploaded_at: z.string().optional(),
-  })).optional(),
+  uploadedFiles: z
+    .array(
+      z.object({
+        name: z.string(),
+        url: z.string(),
+        size: z.number(),
+        type: z.string(),
+        uploaded_at: z.string().optional(),
+      })
+    )
+    .optional(),
 });
 
 type ServiceInterest = Lead['service_interest'];
 
 export async function POST(request: NextRequest) {
+  // TEMPORARY DEBUG — remove after fixing
+  console.log('SUPABASE_URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
+  console.log('SERVICE_KEY exists:', !!process.env.SUPABASE_SERVICE_ROLE_KEY);
+  console.log('ANON_KEY exists:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
   try {
     const body = await request.json();
     const parsed = leadSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Invalid lead data', details: parsed.error.issues, },
+        { error: 'Invalid lead data', details: parsed.error.issues },
         { status: 400 }
       );
     }
@@ -106,7 +114,6 @@ export async function POST(request: NextRequest) {
       leadScore: lead.lead_score,
       message: 'Lead created successfully',
     });
-
   } catch (error) {
     console.error('Lead creation error:', error);
     return NextResponse.json(
