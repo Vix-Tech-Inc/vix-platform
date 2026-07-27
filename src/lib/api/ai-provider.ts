@@ -182,7 +182,7 @@ async function mockChat(messages: AIMessage[]): Promise<AIResponse> {
 
   if (lastMessage.includes('hello') || lastMessage.includes('hi') || lastMessage.includes('hey')) {
     return {
-      text: "Hi there! I'm Amica, your AI assistant for Vix Technologies. We help businesses across East Africa and beyond with Software Development, Data Analytics, and AI solutions. What can I help you with today?",
+      text: "Hi there! I'm Amica, your assistant for Vix Technologies. We help businesses across East Africa and beyond with Software Development, Data Analytics, and AI solutions. What can I help you with today?",
       provider: 'mock',
     };
   }

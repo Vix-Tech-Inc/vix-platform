@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateFile } from '@/lib/utils/file-processor';
 import { v4 as uuidv4 } from 'uuid';
 
-export const config = {
-  api: { bodyParser: false },
-};
+// config export removed — not needed in App Router
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,8 +33,6 @@ export async function POST(request: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // For now store in memory (in production use S3)
-    // We pass the buffer directly to processing
     return NextResponse.json({
       success: true,
       fileId,
@@ -44,7 +40,6 @@ export async function POST(request: NextRequest) {
       fileSize: file.size,
       mimeType: file.type,
       ext,
-      // Pass buffer as base64 for processing
       data: buffer.toString('base64'),
     });
 

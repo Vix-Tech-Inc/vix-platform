@@ -7,7 +7,7 @@ export const SITE_CONFIG = {
   location: 'Nairobi, Kenya',
   founded: '2023',
   email: 'hello@vixtech.co.ke',
-  phone: '+254 756283642',
+  phone: '+254 741103341',
 };
 
 export const LOGO = {

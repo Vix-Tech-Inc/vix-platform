@@ -335,5 +335,5 @@ export const LANGUAGES: Record<string, LanguageData> = {
 };
 
 // ─── Default fallback ─────────────────────────────────────────
-export const DEFAULT_COUNTRY: CountryData = COUNTRIES['US'];
+export const DEFAULT_COUNTRY: CountryData = COUNTRIES['KE'];
 export const DEFAULT_LANGUAGE: LanguageData = LANGUAGES['en'];

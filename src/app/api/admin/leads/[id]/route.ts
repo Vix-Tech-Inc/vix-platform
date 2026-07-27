@@ -3,16 +3,19 @@ import { getLead, updateLead } from '@/lib/db/leads';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const lead = await getLead(params.id);
+    const { id } = await params;
+    const lead = await getLead(id);
+
     if (!lead) {
       return NextResponse.json(
         { error: 'Lead not found' },
         { status: 404 }
       );
     }
+
     return NextResponse.json({ success: true, lead });
   } catch (error) {
     console.error('Failed to fetch lead:', error);
@@ -25,11 +28,12 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const body = await request.json();
-    const lead = await updateLead(params.id, body);
+    const lead = await updateLead(id, body);
 
     if (!lead) {
       return NextResponse.json(

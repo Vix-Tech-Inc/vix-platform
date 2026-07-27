@@ -29,7 +29,7 @@ export const AGENTS = {
 // ─── Amica's opening greeting (spoken on first visit) ────────
 export const AMICA_GREETING =
   "Hi there! I'm Amica, Vix Technologies' Marketing Strategist. " +
-  "Welcome to Vix — we build world-class digital products and AI-powered systems right here in East Africa. " +
+  "Welcome to Vix... — We build world-class digital products and AI-powered systems right here in East Africa. " +
   "From mobile apps and custom software to data pipelines and cloud infrastructure — we turn bold ideas into real solutions. " +
   "So, what brings you here today? Tell me what you're looking for and I'll make sure you get exactly the right help.";
 
