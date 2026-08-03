@@ -14,8 +14,10 @@ const chatSchema = z.object({
     })
   ).min(1).max(50),
   conversationId: z.string().optional(),
+  sessionId: z.string().optional(),
   location: z.object({
     country: z.string().optional(),
+    countryCode: z.string().optional(),
     currency: z.string().optional(),
     language: z.string().optional(),
   }).optional(),

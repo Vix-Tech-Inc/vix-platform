@@ -5,7 +5,7 @@ import { trackEvent } from '@/lib/db/analytics';
 const schema = z.object({
   eventType: z.string(),
   eventName: z.string(),
-  properties: z.record(z.any()).optional(),
+  properties: z.record(z.string(), z.any()).optional(),
   sessionId: z.string().optional(),
   leadId: z.string().optional(),
   country: z.string().optional(),
