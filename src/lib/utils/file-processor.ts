@@ -74,24 +74,33 @@ async function extractPDF(
   buffer: Buffer,
   fileName: string
 ): Promise<ProcessedFile> {
-  const pdfParse = (await import('pdf-parse')).default;
-  const data = await pdfParse(buffer);
+  const { PDFParse } = await import('pdf-parse');
+  const parser = new PDFParse({ data: buffer });
 
-  return {
-    name: fileName,
-    type: 'pdf',
-    size: buffer.length,
-    text: data.text.trim(),
-    pages: data.numpages,
-    wordCount: data.text.split(/\s+/).length,
-    metadata: {
-      pages: data.numpages,
-      info: data.info,
-      author: data.info?.Author || 'Unknown',
-      title: data.info?.Title || fileName,
-      created: data.info?.CreationDate,
-    },
-  };
+  try {
+    const textResult = await parser.getText();
+    const infoResult = await parser.getInfo({ parsePageInfo: true });
+
+    const text = textResult.text.trim();
+
+    return {
+      name: fileName,
+      type: 'pdf',
+      size: buffer.length,
+      text,
+      pages: infoResult.total,
+      wordCount: text.split(/\s+/).length,
+      metadata: {
+        pages: infoResult.total,
+        info: infoResult.info,
+        author: infoResult.info?.Author || 'Unknown',
+        title: infoResult.info?.Title || fileName,
+        created: infoResult.info?.CreationDate,
+      },
+    };
+  } finally {
+    await parser.destroy();
+  }
 }
 
 // ─── Word Extraction ──────────────────────────────────────────

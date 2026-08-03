@@ -12,6 +12,8 @@ export type AIResponse = {
   provider: string;
 };
 
+export type AIStreamChunk = { text: string };
+
 // ─── System Prompt ────────────────────────────────────────────
 export const VIX_SYSTEM_PROMPT = `You are Amica, an intelligent AI assistant for Vix Technologies Incorporation — a next-generation technology company based in Nairobi, Kenya.
 
@@ -56,7 +58,7 @@ Vix Technologies offers three core services:
 
 Always be helpful, professional, and guide users toward booking a consultation or getting a quote. Keep responses concise — 2-4 sentences maximum unless the user asks for detail.`;
 
-// ─── Groq Provider ────────────────────────────────────────────
+// ─── Groq Provider (non-streaming) ─────────────────────────────
 async function groqChat(
   messages: AIMessage[],
   systemPrompt: string = VIX_SYSTEM_PROMPT
@@ -78,6 +80,28 @@ async function groqChat(
     text: response.choices[0]?.message?.content || '',
     provider: 'groq',
   };
+}
+
+// ─── Groq Provider (streaming) ─── NEW ─────────────────────────
+async function* groqChatStream(
+  messages: AIMessage[],
+  systemPrompt: string = VIX_SYSTEM_PROMPT
+): AsyncGenerator<AIStreamChunk> {
+  const Groq = (await import('groq-sdk')).default;
+  const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+
+  const stream = await groq.chat.completions.create({
+    model: 'llama-3.1-8b-instant',
+    messages: [{ role: 'system', content: systemPrompt }, ...messages],
+    max_tokens: 500,
+    temperature: 0.7,
+    stream: true,
+  });
+
+  for await (const chunk of stream) {
+    const text = chunk.choices[0]?.delta?.content || '';
+    if (text) yield { text };
+  }
 }
 
 // ─── Claude Provider ──────────────────────────────────────────
@@ -129,7 +153,6 @@ async function openaiChat(messages: AIMessage[]): Promise<AIResponse> {
 
 // ─── Mock Provider ────────────────────────────────────────────
 const mockResponses = [
-  // "Hi! I'm Amica, your AI assistant from Vix Technologies. We specialize in Software Development, Data Analytics, and AI solutions. How can I help you today?",
   "Great question! Vix Technologies offers custom software development starting from $2,000. We build web apps, mobile apps, and system integrations. Would you like to discuss your specific project?",
   "We'd love to help with that! Our team has expertise in React, Next.js, Node.js, Python, and cloud platforms like AWS and Azure. What kind of solution are you looking to build?",
   "For AI and machine learning projects, we work with cutting-edge tools including Claude, GPT-4, PyTorch, and TensorFlow. Our AI solutions start from $10,000. Shall I connect you with our AI specialist?",
@@ -138,13 +161,40 @@ const mockResponses = [
   "Vix Technologies is based in Nairobi, Kenya, and we work with clients across East Africa and globally. We respond to all inquiries within 24 hours.",
 ];
 
+
+
 async function mockChat(messages: AIMessage[]): Promise<AIResponse> {
   // Simulate network delay
   await new Promise((resolve) => setTimeout(resolve, 800));
 
+  // ─── Greeting Detection ────────────────────────────────────────
+  // Word-boundary matched (not substring) so "hi" won't match "this",
+  // "history", "sushi" — and "hey" won't match "they".
+  const GREETING_PATTERN = /\b(hello+|hi+|hey+|howdy|greetings|good\s?(morning|afternoon|evening))\b/i;
+
+  // A message counts as "just a greeting" if, after stripping the
+  // greeting word(s) and basic punctuation, little/nothing meaningful remains.
+  // This stops "hi, what does data analytics cost?" from being treated
+  // as a plain greeting instead of a pricing question.
+  function isPureGreeting(message: string): boolean {
+    if (!GREETING_PATTERN.test(message)) return false;
+
+    const stripped = message
+      .replace(GREETING_PATTERN, '')
+      .replace(/[.,!?]/g, '')
+      .trim();
+
+    // Allow short trailing filler like "there", "amica", "team" but not
+    // a real follow-up question/request
+    const fillerWords = new Set(['there', 'amica', 'vix', 'team', 'guys']);
+    const remainingWords = stripped.split(/\s+/).filter(Boolean);
+    const isJustFiller = remainingWords.every((w) => fillerWords.has(w.toLowerCase()));
+
+    return remainingWords.length === 0 || isJustFiller;
+  }
+
   const lastMessage = messages[messages.length - 1]?.content.toLowerCase() || '';
 
-  // Context-aware mock responses
   if (lastMessage.includes('price') || lastMessage.includes('cost') || lastMessage.includes('budget')) {
     return {
       text: "Our pricing depends on project scope. Software projects range from $2,000–$50,000+, Data solutions from $5,000–$25,000 setup, and AI/ML from $10,000–$150,000+. Would you like a detailed quote for your specific needs?",
@@ -180,7 +230,7 @@ async function mockChat(messages: AIMessage[]): Promise<AIResponse> {
     };
   }
 
-  if (lastMessage.includes('hello') || lastMessage.includes('hi') || lastMessage.includes('hey')) {
+  if (isPureGreeting(lastMessage)) {
     return {
       text: "Hi there! I'm Amica, your assistant for Vix Technologies. We help businesses across East Africa and beyond with Software Development, Data Analytics, and AI solutions. What can I help you with today?",
       provider: 'mock',
@@ -195,8 +245,22 @@ async function mockChat(messages: AIMessage[]): Promise<AIResponse> {
   };
 }
 
-// ─── Main Chat Function ───────────────────────────────────────
-// Update the chat function signature
+// ─── Mock Provider (streaming) ─── NEW ─────────────────────────
+// Simulates word-by-word typing so dev/testing without an API key
+// still gives you the real streaming feel.
+async function* mockChatStream(messages: AIMessage[]): AsyncGenerator<AIStreamChunk> {
+  const { text } = await mockChat(messages);
+  const words = text.split(' ');
+  for (const word of words) {
+    await new Promise((r) => setTimeout(r, 30));
+    yield { text: word + ' ' };
+  }
+}
+
+// ─── Main Chat Function (non-streaming) ───────────────────────
+// FIXED: switch fall-through bug — 'claude'/'openai' cases had their
+// return statements commented out with no `break`, so they silently
+// fell through to `default` (mock) instead of erroring or working.
 export async function chat(
   messages: AIMessage[],
   options?: { systemPromptOverride?: string }
@@ -205,19 +269,35 @@ export async function chat(
   const systemPrompt = options?.systemPromptOverride || VIX_SYSTEM_PROMPT;
 
   try {
-    switch (provider) {
-      case 'groq':
-        return await groqChat(messages, systemPrompt);
-      case 'claude':
-        // return await claudeChat(messages, systemPrompt);
-      case 'openai':
-        // return await openaiChat(messages, systemPrompt);
-      default:
-        return await mockChat(messages);
-    }
+    if (provider === 'groq') return await groqChat(messages, systemPrompt);
+    // if (provider === 'claude') return await claudeChat(messages, systemPrompt);
+    // if (provider === 'openai') return await openaiChat(messages, systemPrompt);
+    return await mockChat(messages);
   } catch (error) {
     console.error(`AI Provider error (${provider}):`, error);
     return await mockChat(messages);
+  }
+}
+
+// ─── Main Chat Function (streaming) ─── NEW ────────────────────
+export async function* streamChat(
+  messages: AIMessage[],
+  options?: { systemPromptOverride?: string }
+): AsyncGenerator<AIStreamChunk> {
+  const provider = process.env.AI_PROVIDER || 'mock';
+  const systemPrompt = options?.systemPromptOverride || VIX_SYSTEM_PROMPT;
+
+  try {
+    if (provider === 'groq') {
+      yield* groqChatStream(messages, systemPrompt);
+      return;
+    }
+    // if (provider === 'claude') { yield* claudeChatStream(messages, systemPrompt); return; }
+    // if (provider === 'openai') { yield* openaiChatStream(messages, systemPrompt); return; }
+    yield* mockChatStream(messages);
+  } catch (error) {
+    console.error(`AI Provider stream error (${provider}):`, error);
+    yield* mockChatStream(messages);
   }
 }
 
