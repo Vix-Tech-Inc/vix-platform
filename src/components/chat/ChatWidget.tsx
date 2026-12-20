@@ -11,6 +11,7 @@ import { detectAgent, agentToVoiceType, AGENTS } from '@/lib/api/voice-provider'
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { QuickReplies } from './QuickReplies';
+import { CameraCapture } from './CameraCapture';
 import { VoiceRecorder } from '../voice/VoiceRecorder';
 import { VoicePlayer } from '../voice/VoicePlayer';
 import { VoiceControls } from '../voice/VoiceControls';
@@ -18,7 +19,6 @@ import { cn } from '@/lib/utils/cn';
 
 type InputMode = 'text' | 'voice';
 
-// Subtle beige wallpaper with a faint doodle pattern (an approximation, not WhatsApp's own artwork)
 const WALLPAPER_STYLE: React.CSSProperties = {
   backgroundColor: '#EFEAE2',
   backgroundImage:
@@ -40,26 +40,46 @@ export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [inputMode, setInputMode] = useState<InputMode>('text');
+  const [showCamera, setShowCamera] = useState(false);
+
   const isHandingOff = useRef(false);
   const widgetRef = useRef<HTMLDivElement>(null);
+  const nativeCameraRef = useRef<HTMLInputElement>(null);
+  const lastSpokenIdRef = useRef<string | null>(null);
+  const prevInputMode = useRef<InputMode>('text');
 
   const showQuickReplies = messages.length <= 1;
   const currentAgentInfo = AGENTS[activeAgent];
 
+  // ── Mode switch: never read existing history aloud; leaving voice stops audio ──
   useEffect(() => {
-    if (!autoSpeak || !isOpen) return;
-    const last = messages[messages.length - 1];
-    if (last?.role === 'assistant' && !isLoading && !last.isTyping) {
-      speak(last.content, agentToVoiceType(activeAgent));
+    lastSpokenIdRef.current = messages[messages.length - 1]?.id ?? null;
+    if (prevInputMode.current === 'voice' && inputMode === 'text') {
+      stopSpeaking();
+      stopListening();
     }
-  }, [messages, autoSpeak, isLoading, speak, activeAgent, isOpen]);
+    prevInputMode.current = inputMode;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputMode]);
 
-  // Click anywhere outside the widget to close it
+  // ── Speak replies ONLY in voice mode, and each message only once ──
+  useEffect(() => {
+    if (inputMode !== 'voice' || !isOpen) return;
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== 'assistant' || last.isTyping || last.attachment) return;
+    if (isLoading) return;
+    if (lastSpokenIdRef.current === last.id) return;
+    lastSpokenIdRef.current = last.id;
+    speak(last.content, agentToVoiceType(activeAgent));
+  }, [messages, isLoading, inputMode, isOpen, speak, activeAgent]);
+
+  // ── Click outside to close ──
   useEffect(() => {
     if (!isOpen) return;
     function handleClickOutside(e: MouseEvent) {
       if (widgetRef.current && !widgetRef.current.contains(e.target as Node)) {
         setIsOpen(false);
+        setShowCamera(false);
         stopSpeaking();
         stopListening();
       }
@@ -87,6 +107,25 @@ export function ChatWidget() {
     clearMessages();
     setActiveAgent('amica');
     stopSpeaking();
+    lastSpokenIdRef.current = 'welcome';
+  };
+
+  // ── Camera: native camera app on touch devices, in-widget camera on desktop ──
+  const openCamera = () => {
+    const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+    if (isTouch) nativeCameraRef.current?.click();
+    else setShowCamera(true);
+  };
+
+  const handleCameraCapture = (file: File) => {
+    setShowCamera(false);
+    uploadMultiple([file]);
+  };
+
+  const handleNativeCamera = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) uploadMultiple(Array.from(files));
+    e.target.value = '';
   };
 
   const statusDotClass = isRecording
@@ -107,6 +146,15 @@ export function ChatWidget() {
 
   return (
     <div ref={widgetRef} style={{ display: 'contents' }}>
+      <input
+        ref={nativeCameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={handleNativeCamera}
+      />
+
       <AnimatePresence>
         {!isOpen && (
           <motion.button
@@ -146,7 +194,6 @@ export function ChatWidget() {
             {/* Header */}
             <div className="flex items-center justify-between px-3 py-2.5 rounded-t-2xl bg-[#008069]">
               <div className="flex items-center gap-3 min-w-0">
-                {/* Swap this circle for a real photo, e.g. <Image src="/images/amica.png" alt="Amica" fill className="object-cover" /> */}
                 <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center relative overflow-hidden text-white font-semibold flex-shrink-0">
                   {currentAgentInfo.name.charAt(0)}
                   {isRecording && (
@@ -178,7 +225,7 @@ export function ChatWidget() {
                   {isMinimized ? <Maximize2 size={15} /> : <Minimize2 size={15} />}
                 </button>
                 <button
-                  onClick={() => { setIsOpen(false); stopSpeaking(); stopListening(); }}
+                  onClick={() => { setIsOpen(false); setShowCamera(false); stopSpeaking(); stopListening(); }}
                   className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
                 >
                   <X size={15} />
@@ -196,7 +243,6 @@ export function ChatWidget() {
                   )}
                 </AnimatePresence>
 
-                {/* Wallpaper area: messages + quick replies */}
                 <div className="flex flex-col flex-1 min-h-0" style={WALLPAPER_STYLE}>
                   <MessageList messages={messages} isLoading={isLoading} />
                   <QuickReplies show={showQuickReplies} onSelect={handleSendMessage} />
@@ -241,10 +287,13 @@ export function ChatWidget() {
                     isLoading={isLoading}
                     onFilesSelected={uploadMultiple}
                     onVoiceMode={isSupported ? () => setInputMode('voice') : undefined}
+                    onOpenCamera={openCamera}
                   />
                 )}
               </div>
             )}
+
+            {showCamera && <CameraCapture onCapture={handleCameraCapture} onClose={() => setShowCamera(false)} />}
           </motion.div>
         )}
       </AnimatePresence>

@@ -45,13 +45,11 @@ function errorResponse(message: string, status: number) {
 
 export async function POST(request: NextRequest) {
   try {
-    // Rate limiting
     const ip = request.headers.get('x-forwarded-for') || 'unknown';
     if (!checkRateLimit(ip)) {
       return errorResponse('Too many requests. Please wait a moment.', 429);
     }
 
-    // Parse and validate request
     const body = await request.json();
     const parsed = chatSchema.safeParse(body);
     if (!parsed.success) {
@@ -62,19 +60,28 @@ export async function POST(request: NextRequest) {
     const session = sessionId || uuidv4();
     const startTime = Date.now();
 
-    const conversation = await getOrCreateConversation(session, {
+    // Start DB work in PARALLEL with the AI call. It must never sit in front of it.
+    const conversationPromise = getOrCreateConversation(session, {
       language: location?.language,
       country: location?.country,
       currency: location?.currency,
+    }).catch((err) => {
+      console.error('Conversation lookup failed (chat continues without saving):', err);
+      return null;
     });
 
     const lastUserMessage = messages[messages.length - 1];
-    if (conversation && lastUserMessage?.role === 'user') {
-      saveMessage(conversation.id, {
-        role: 'user',
-        content: lastUserMessage.content,
-        language: location?.language,
-      }).catch(console.error);
+    if (lastUserMessage?.role === 'user') {
+      conversationPromise
+        .then((conversation) => {
+          if (!conversation) return;
+          return saveMessage(conversation.id, {
+            role: 'user',
+            content: lastUserMessage.content,
+            language: location?.language,
+          });
+        })
+        .catch(console.error);
     }
 
     const systemPromptOverride = buildLocationAwarePrompt(
@@ -89,6 +96,7 @@ export async function POST(request: NextRequest) {
     const readable = new ReadableStream({
       async start(controller) {
         try {
+          // Goes out immediately, so the client gets its first bytes right away
           controller.enqueue(encoder.encode(`__SESSION__:${session}\n`));
 
           for await (const chunk of streamChat(messages, { systemPromptOverride })) {
@@ -99,6 +107,8 @@ export async function POST(request: NextRequest) {
           controller.close();
 
           const responseTime = Date.now() - startTime;
+          const conversation = await conversationPromise;
+
           if (conversation) {
             saveMessage(conversation.id, {
               role: 'assistant',

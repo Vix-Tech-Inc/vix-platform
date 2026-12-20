@@ -13,16 +13,21 @@ interface MessageInputProps {
   isLoading: boolean;
   placeholder?: string;
   onFilesSelected?: (files: File[]) => void;
-  onVoiceMode?: () => void; // when provided, an empty box shows a mic that switches to voice
+  onVoiceMode?: () => void;
+  onOpenCamera?: () => void;
 }
 
-// Each option sets the picker's `accept` filter and opens the file explorer directly.
-const ATTACHMENT_OPTIONS = [
-  { icon: FileText, label: 'Project brief', color: '#5157AE', accept: '.pdf,.doc,.docx' },
-  { icon: ClipboardList, label: 'Requirements', color: '#AC44CF', accept: '.pdf,.doc,.docx' },
-  { icon: Table, label: 'Data / report', color: '#1FA855', accept: '.csv,.xls,.xlsx' },
-  { icon: ImageIcon, label: 'Screenshot', color: '#D3396D', accept: 'image/*' },
-  { icon: FolderOpen, label: 'System docs', color: '#F96533', accept: '.pdf,.doc,.docx,.txt,.md' },
+type AttachOption =
+  | { kind: 'file'; icon: typeof FileText; label: string; color: string; accept: string }
+  | { kind: 'camera'; icon: typeof FileText; label: string; color: string };
+
+const ATTACHMENT_OPTIONS: AttachOption[] = [
+  { kind: 'file', icon: ImageIcon, label: 'Photos', color: '#AC44CF', accept: 'image/jpeg,image/png,image/webp' },
+  // { kind: 'camera', icon: Camera, label: 'Camera', color: '#D3396D' },
+  { kind: 'file', icon: FileText, label: 'Project brief', color: '#5157AE', accept: '.pdf,.doc,.docx' },
+  { kind: 'file', icon: ClipboardList, label: 'Requirements', color: '#7F66FF', accept: '.pdf,.doc,.docx' },
+  { kind: 'file', icon: Table, label: 'Data / report', color: '#1FA855', accept: '.csv,.xls,.xlsx' },
+  { kind: 'file', icon: FolderOpen, label: 'System docs', color: '#F96533', accept: '.pdf,.doc,.docx,.txt,.md' },
 ];
 
 export function MessageInput({
@@ -31,6 +36,7 @@ export function MessageInput({
   placeholder = 'Message',
   onFilesSelected,
   onVoiceMode,
+  onOpenCamera,
 }: MessageInputProps) {
   const [value, setValue] = useState('');
   const [showAttachMenu, setShowAttachMenu] = useState(false);
@@ -38,7 +44,6 @@ export function MessageInput({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close the attach menu when clicking anywhere else
   useEffect(() => {
     if (!showAttachMenu) return;
     const onDown = (e: MouseEvent) => {
@@ -67,7 +72,7 @@ export function MessageInput({
     setValue(e.target.value);
     const t = e.target;
     t.style.height = '24px';
-    t.style.height = `${Math.min(Math.max(t.scrollHeight, 24), 120)}px`; // grows to 120px, then scrolls
+    t.style.height = `${Math.min(Math.max(t.scrollHeight, 24), 120)}px`;
   };
 
   const openPickerFor = (accept: string) => {
@@ -77,6 +82,15 @@ export function MessageInput({
     input.accept = accept;
     input.value = '';
     input.click();
+  };
+
+  const handleOption = (opt: AttachOption) => {
+    if (opt.kind === 'camera') {
+      setShowAttachMenu(false);
+      onOpenCamera?.();
+    } else {
+      openPickerFor(opt.accept);
+    }
   };
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -92,7 +106,6 @@ export function MessageInput({
     <div className="flex items-end gap-2 px-2 py-2 bg-[#F0F2F5] rounded-b-2xl">
       <input ref={fileInputRef} type="file" multiple hidden onChange={handleFileInputChange} />
 
-      {/* Input pill */}
       <div className="flex flex-1 min-w-0 items-end gap-3 bg-white rounded-[22px] px-4 py-[9px]">
         <textarea
           ref={textareaRef}
@@ -105,13 +118,12 @@ export function MessageInput({
           style={{ height: '24px', maxHeight: '120px' }}
         />
 
-        {/* Paperclip + menu */}
         <div ref={menuRef} className="relative flex-shrink-0">
           <button
             type="button"
             onClick={() => setShowAttachMenu((v) => !v)}
             className="h-6 w-6 flex items-center justify-center text-[#54656F] hover:text-[#111B21] transition-colors"
-            aria-label="Attach file"
+            aria-label="Attach"
             title="Attach"
           >
             <Paperclip size={20} className="-rotate-45" />
@@ -126,40 +138,41 @@ export function MessageInput({
                 transition={{ duration: 0.15 }}
                 className="absolute bottom-full right-0 mb-4 w-[264px] origin-bottom-right bg-white rounded-2xl shadow-xl border border-gray-100 p-4 grid grid-cols-3 gap-y-4 z-20"
               >
-                {ATTACHMENT_OPTIONS.map(({ icon: Icon, label, color, accept }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => openPickerFor(accept)}
-                    className="flex flex-col items-center gap-1.5 group"
-                  >
-                    <span
-                      className="w-12 h-12 rounded-full flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform"
-                      style={{ backgroundColor: color }}
+                {ATTACHMENT_OPTIONS.map((opt) => {
+                  const Icon = opt.icon;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => handleOption(opt)}
+                      className="flex flex-col items-center gap-1.5 group"
                     >
-                      <Icon size={22} />
-                    </span>
-                    <span className="text-[11px] text-[#54656F] text-center leading-tight">{label}</span>
-                  </button>
-                ))}
+                      <span
+                        className="w-12 h-12 rounded-full flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform"
+                        style={{ backgroundColor: opt.color }}
+                      >
+                        <Icon size={22} />
+                      </span>
+                      <span className="text-[11px] text-[#54656F] text-center leading-tight">{opt.label}</span>
+                    </button>
+                  );
+                })}
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* Camera / photo — opens the image picker directly */}
         <button
           type="button"
-          onClick={() => openPickerFor('image/*')}
+          onClick={() => onOpenCamera?.()}
           className="h-6 w-6 flex-shrink-0 flex items-center justify-center text-[#54656F] hover:text-[#111B21] transition-colors"
-          aria-label="Send a photo"
-          title="Photo"
+          aria-label="Take a photo"
+          title="Take a photo"
         >
           <Camera size={20} />
         </button>
       </div>
 
-      {/* Mic (empty box) or Send (has text) */}
       <button
         type="button"
         onClick={showMic ? onVoiceMode : handleSend}
