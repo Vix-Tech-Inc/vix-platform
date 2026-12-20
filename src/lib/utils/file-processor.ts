@@ -7,7 +7,7 @@ export type ProcessedFile = {
   type: string;
   size: number;
   text: string;
-  metadata: Record<string, boolean | string | number | undefined>;
+  metadata: Record<string, unknown>;
   summary?: string;
   pages?: number;
   sheets?: string[];
