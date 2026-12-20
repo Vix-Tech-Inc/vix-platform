@@ -22,10 +22,7 @@ export async function POST(request: NextRequest) {
     const parsed = processSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: 'Invalid request' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
 
     const { fileName, mimeType, data } = parsed.data;
@@ -69,7 +66,6 @@ export async function POST(request: NextRequest) {
       analysis,
       aiResponse,
     });
-
   } catch (error) {
     console.error('Processing error:', error);
     return NextResponse.json(

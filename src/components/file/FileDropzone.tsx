@@ -76,7 +76,7 @@ export function FileDropzone({
   const { getRootProps, getInputProps, isDragActive, isDragReject } =
     useDropzone({
       onDrop,
-      onDragEnter: () => {},
+      onDragEnter: () => { },
       maxFiles,
       accept: {
         'application/pdf': ['.pdf'],
@@ -102,10 +102,10 @@ export function FileDropzone({
           isDragActive && !isDragReject
             ? 'border-primary bg-primary/5 scale-[1.01]'
             : isDragReject
-            ? 'border-red-400 bg-red-50'
-            : isProcessing
-            ? 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-60'
-            : 'border-gray-200 hover:border-primary hover:bg-primary/2 bg-gray-50'
+              ? 'border-red-400 bg-red-50'
+              : isProcessing
+                ? 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-60'
+                : 'border-gray-200 hover:border-primary hover:bg-primary/2 bg-gray-50'
         )}
       >
         <input {...getInputProps()} />

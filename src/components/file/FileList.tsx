@@ -112,7 +112,7 @@ export function FileList({ files, onRemove }: FileListProps) {
 
                   {/* Progress bar */}
                   {file.status === 'uploading' ||
-                  file.status === 'processing' ? (
+                    file.status === 'processing' ? (
                     <div className="mt-1.5 h-1 bg-gray-100 rounded-full overflow-hidden">
                       <motion.div
                         className="h-full bg-primary rounded-full"

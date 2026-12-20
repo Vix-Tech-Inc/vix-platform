@@ -2,13 +2,23 @@ import { create } from 'zustand';
 
 export type MessageStatus = 'sending' | 'delivered' | 'read' | 'error';
 
+export interface FileAttachment {
+  name: string;
+  size: number;
+  type: string;
+  status: 'uploading' | 'processing' | 'ready' | 'error';
+  progress?: number;
+  error?: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
   isTyping?: boolean;
-  status?: MessageStatus; // meaningful on 'user' messages: tracks the AI's progress on that message
+  status?: MessageStatus;
+  attachment?: FileAttachment;
 }
 
 interface ChatStore {

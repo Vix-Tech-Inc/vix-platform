@@ -63,7 +63,12 @@ export function useChat() {
 
       const apiMessages = messages
         .filter((m) => !m.isTyping && m.id !== 'welcome')
-        .concat({ id: 'temp', role: 'user', content: content.trim(), timestamp: new Date() })
+        .concat({
+          id: 'temp',
+          role: 'user',
+          content: content.trim(),
+          timestamp: new Date(),
+        })
         .map((m: ChatMessage) => ({ role: m.role, content: m.content }));
 
       let assistantMessageId: string | null = null;
@@ -75,7 +80,11 @@ export function useChat() {
           body: JSON.stringify({
             messages: apiMessages,
             sessionId: conversationId ?? undefined,
-            location: { country: country.name, currency, language: language.code },
+            location: {
+              country: country.name,
+              currency,
+              language: language.code,
+            },
           }),
         });
 
@@ -89,7 +98,11 @@ export function useChat() {
 
         // Placeholder assistant bubble appears now — this drives the
         // "Amica is typing..." indicator in MessageList
-        assistantMessageId = addMessage({ role: 'assistant', content: '', isTyping: true });
+        assistantMessageId = addMessage({
+          role: 'assistant',
+          content: '',
+          isTyping: true,
+        });
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -124,21 +137,27 @@ export function useChat() {
           }
         }
 
-        trackEvent('chat_message_sent', { messageCount: apiMessages.length, hasResponse: true });
+        trackEvent('chat_message_sent', {
+          messageCount: apiMessages.length,
+          hasResponse: true,
+        });
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Something went wrong.';
+        const message =
+          err instanceof Error ? err.message : 'Something went wrong.';
         setError(message);
         updateMessage(userMessageId, { status: 'error' });
 
         if (assistantMessageId) {
           updateMessage(assistantMessageId, {
-            content: "I'm sorry, I encountered an issue. Please try again or contact us at hello@vixtech.co.ke.",
+            content:
+              "I'm sorry, I encountered an issue. Please try again or contact us at hello@vixtech.co.ke.",
             isTyping: false,
           });
         } else {
           addMessage({
             role: 'assistant',
-            content: "I'm sorry, I encountered an issue. Please try again or contact us at hello@vixtech.co.ke.",
+            content:
+              "I'm sorry, I encountered an issue. Please try again or contact us at hello@vixtech.co.ke.",
           });
         }
         trackEvent('chat_error', { error: message });
@@ -146,8 +165,30 @@ export function useChat() {
         setLoading(false);
       }
     },
-    [messages, isLoading, country, language, currency, conversationId, addMessage, updateMessage, appendToMessage, setLoading, setError, setConversationId, trackEvent]
+    [
+      messages,
+      isLoading,
+      country,
+      language,
+      currency,
+      conversationId,
+      addMessage,
+      updateMessage,
+      appendToMessage,
+      setLoading,
+      setError,
+      setConversationId,
+      trackEvent,
+    ]
   );
 
-  return { messages, isLoading, isOpen, error, sendMessage, setOpen: handleOpen, clearMessages };
+  return {
+    messages,
+    isLoading,
+    isOpen,
+    error,
+    sendMessage,
+    setOpen: handleOpen,
+    clearMessages,
+  };
 }

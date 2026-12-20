@@ -157,10 +157,7 @@ async function extractExcel(
 }
 
 // ─── Plain Text Extraction ────────────────────────────────────
-function extractPlainText(
-  buffer: Buffer,
-  fileName: string
-): ProcessedFile {
+function extractPlainText(buffer: Buffer, fileName: string): ProcessedFile {
   const text = buffer.toString('utf-8');
   return {
     name: fileName,
@@ -221,8 +218,18 @@ export function validateFile(
   ];
 
   const allowedExts = [
-    'pdf', 'doc', 'docx', 'xls', 'xlsx',
-    'txt', 'csv', 'md', 'jpg', 'jpeg', 'png', 'webp',
+    'pdf',
+    'doc',
+    'docx',
+    'xls',
+    'xlsx',
+    'txt',
+    'csv',
+    'md',
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
   ];
 
   const ext = file.name.split('.').pop()?.toLowerCase() || '';

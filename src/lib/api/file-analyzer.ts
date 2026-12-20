@@ -48,9 +48,7 @@ Analyze this document and extract all relevant information to help Vix Technolog
 
 Respond ONLY with valid JSON. No markdown, no explanation.`;
 
-  const messages: AIMessage[] = [
-    { role: 'user', content: prompt },
-  ];
+  const messages: AIMessage[] = [{ role: 'user', content: prompt }];
 
   try {
     const response = await chat(messages);
@@ -120,9 +118,7 @@ Write a warm, professional, and helpful response (3-4 sentences) that:
 
 Be specific — mention actual details from the document to show you read it carefully.`;
 
-  const messages: AIMessage[] = [
-    { role: 'user', content: prompt },
-  ];
+  const messages: AIMessage[] = [{ role: 'user', content: prompt }];
 
   try {
     const response = await chat(messages);
