@@ -17,6 +17,7 @@ export interface ChatMessage {
   content: string;
   timestamp: Date;
   isTyping?: boolean;
+  isError?: boolean; // apology / failure bubbles, never sent back to the model
   status?: MessageStatus;
   attachment?: FileAttachment;
 }
@@ -31,23 +32,27 @@ interface ChatStore {
   addMessage: (message: Omit<ChatMessage, 'id' | 'timestamp'>) => string;
   updateMessage: (id: string, patch: Partial<ChatMessage>) => void;
   appendToMessage: (id: string, chunk: string) => void;
+  setMessages: (messages: ChatMessage[]) => void;
   setLoading: (loading: boolean) => void;
   setOpen: (open: boolean) => void;
   setError: (error: string | null) => void;
+  resetConversation: () => void;
   clearMessages: () => void;
-  setConversationId: (id: string) => void;
+  setConversationId: (id: string | null) => void;
 }
 
-const WELCOME_MESSAGE: ChatMessage = {
-  id: 'welcome',
-  role: 'assistant',
-  content:
-    "Hi! I'm Amica, your AI assistant. I can help you explore our Software Development, Data Analytics, and AI solutions. What can I help you with today?",
-  timestamp: new Date(),
-};
+function makeWelcome(): ChatMessage {
+  return {
+    id: 'welcome',
+    role: 'assistant',
+    content:
+      "Hi! I'm Amica, your AI assistant. I can help you explore our Software Development, Data Analytics, and AI solutions. What can I help you with today?",
+    timestamp: new Date(),
+  };
+}
 
-export const useChatStore = create<ChatStore>((set) => ({
-  messages: [WELCOME_MESSAGE],
+export const useChatStore = create<ChatStore>((set, get) => ({
+  messages: [makeWelcome()],
   isLoading: false,
   isOpen: false,
   error: null,
@@ -73,9 +78,16 @@ export const useChatStore = create<ChatStore>((set) => ({
       ),
     })),
 
+  setMessages: (messages) => set({ messages: messages.length ? messages : [makeWelcome()] }),
+
   setLoading: (loading) => set({ isLoading: loading }),
   setOpen: (open) => set({ isOpen: open }),
   setError: (error) => set({ error }),
-  clearMessages: () => set({ messages: [WELCOME_MESSAGE] }),
+
+  resetConversation: () =>
+    set({ messages: [makeWelcome()], conversationId: null, error: null, isLoading: false }),
+
+  clearMessages: () => get().resetConversation(),
+
   setConversationId: (id) => set({ conversationId: id }),
 }));

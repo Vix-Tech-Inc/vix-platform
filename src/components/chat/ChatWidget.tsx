@@ -2,8 +2,11 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Minimize2, Maximize2, RefreshCw, Mic, Keyboard } from 'lucide-react';
+import {
+  MessageCircle, X, Minimize2, Maximize2, RefreshCw, Mic, Keyboard, Trash2, Lock,
+} from 'lucide-react';
 import { useChat } from '@/lib/hooks/useChat';
+import { useChatSync } from '@/lib/hooks/useChatSync';
 import { useVoiceConversation } from '@/lib/hooks/useVoiceConversation';
 import { useVoiceStore } from '@/lib/stores/voiceStore';
 import { useFileUpload } from '@/lib/hooks/useFileUpload';
@@ -19,6 +22,8 @@ import { cn } from '@/lib/utils/cn';
 
 type InputMode = 'text' | 'voice';
 
+const NOTICE_KEY = 'vix_chat_notice_seen';
+
 const WALLPAPER_STYLE: React.CSSProperties = {
   backgroundColor: '#EFEAE2',
   backgroundImage:
@@ -26,7 +31,7 @@ const WALLPAPER_STYLE: React.CSSProperties = {
 };
 
 export function ChatWidget() {
-  const { messages, isLoading, sendMessage, clearMessages } = useChat();
+  const { messages, isLoading, sendMessage, startNewConversation, deleteMyHistory } = useChat();
   const { uploadMultiple } = useFileUpload();
   const { activeAgent, setActiveAgent } = useVoiceStore();
 
@@ -34,10 +39,20 @@ export function ChatWidget() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [inputMode, setInputMode] = useState<InputMode>('text');
   const [showCamera, setShowCamera] = useState(false);
+  const [noticeSeen, setNoticeSeen] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && localStorage.getItem(NOTICE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const isHandingOff = useRef(false);
   const widgetRef = useRef<HTMLDivElement>(null);
   const nativeCameraRef = useRef<HTMLInputElement>(null);
+
+  // Restores the visitor's conversation on open/refresh and keeps other tabs in step
+  useChatSync(isOpen);
 
   const handleSendMessage = async (content: string): Promise<void> => {
     voice.stopSpeaking();
@@ -83,11 +98,30 @@ export function ChatWidget() {
     if (text.trim()) void handleSendMessage(text);
   };
 
-  const handleClear = () => {
+  const handleNewConversation = () => {
     voice.endSession();
     voice.stopSpeaking();
-    clearMessages();
     setActiveAgent('amica');
+    void startNewConversation();
+  };
+
+  const handleDeleteHistory = async () => {
+    const confirmed = window.confirm(
+      'Delete this chat history from our servers? This cannot be undone.'
+    );
+    if (!confirmed) return;
+    voice.endSession();
+    voice.stopSpeaking();
+    const ok = await deleteMyHistory();
+    if (ok) setActiveAgent('amica');
+    else window.alert('Sorry, we could not delete your history right now. Please try again.');
+  };
+
+  const dismissNotice = () => {
+    setNoticeSeen(true);
+    try {
+      localStorage.setItem(NOTICE_KEY, '1');
+    } catch {}
   };
 
   const closeWidget = () => {
@@ -196,8 +230,11 @@ export function ChatWidget() {
                   {inputMode === 'text' ? <Mic size={14} /> : <Keyboard size={14} />}
                   {inputMode === 'text' ? 'Voice' : 'Type'}
                 </button>
-                <button onClick={handleClear} className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors" title="New conversation">
+                <button onClick={handleNewConversation} className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors" title="New conversation">
                   <RefreshCw size={15} />
+                </button>
+                <button onClick={handleDeleteHistory} className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors" title="Delete my chat history">
+                  <Trash2 size={15} />
                 </button>
                 <button onClick={() => setIsMinimized(!isMinimized)} className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
                   {isMinimized ? <Maximize2 size={15} /> : <Minimize2 size={15} />}
@@ -219,6 +256,18 @@ export function ChatWidget() {
                 </AnimatePresence>
 
                 <div className="flex flex-col flex-1 min-h-0" style={WALLPAPER_STYLE}>
+                  {!noticeSeen && (
+                    <div className="mx-3 mt-2 flex items-start gap-2 rounded-lg bg-[#FFEECD] px-3 py-2 text-[11.5px] leading-snug text-[#54656F] shadow-sm">
+                      <Lock size={12} className="mt-0.5 flex-shrink-0" />
+                      <p className="flex-1">
+                        We remember this chat on this device so you don&apos;t have to repeat yourself. No account
+                        needed. Use the bin icon above to delete it any time.
+                      </p>
+                      <button onClick={dismissNotice} aria-label="Dismiss" className="flex-shrink-0 hover:text-[#111B21]">
+                        <X size={12} />
+                      </button>
+                    </div>
+                  )}
                   <MessageList messages={messages} isLoading={isLoading} />
                   <QuickReplies show={showQuickReplies} onSelect={handleSendMessage} />
                 </div>
