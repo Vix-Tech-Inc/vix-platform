@@ -20,20 +20,13 @@ export function QuickReplies({ onSelect, show }: QuickRepliesProps) {
   if (!show) return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="px-4 py-3 border-t border-gray-100"
-    >
-      <p className="text-xs text-gray-400 mb-2 font-medium">
-        Quick questions:
-      </p>
-      <div className="flex flex-wrap gap-2">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="px-3 pb-2 pt-1">
+      <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
         {quickReplies.map((reply) => (
           <button
             key={reply.id}
             onClick={() => onSelect(reply.message)}
-            className="text-xs px-3 py-1.5 rounded-full border border-gray-200 bg-white text-gray-600 hover:border-primary hover:text-primary hover:bg-primary/5 transition-all duration-200"
+            className="flex-shrink-0 text-[13px] font-medium px-3.5 py-1.5 rounded-full bg-white text-[#008069] border border-[#E9EDEF] shadow-sm hover:bg-[#F0F2F5] transition-colors"
           >
             {reply.label}
           </button>

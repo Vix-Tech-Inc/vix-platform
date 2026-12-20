@@ -3,7 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Check, CheckCheck, AlertCircle, FileText, Image as ImageIcon, Table, File as FileIcon, Loader2, CheckCircle2,
+  Check, CheckCheck, AlertCircle, FileText, Image as ImageIcon,
+  Table, File as FileIcon, Loader2, CheckCircle2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { formatFileSize } from '@/lib/utils/file-processor';
@@ -12,71 +13,86 @@ import type { ChatMessage, FileAttachment } from '@/lib/stores/chatStore';
 interface MessageListProps {
   messages: ChatMessage[];
   isLoading: boolean;
-  agentName: string;
-  agentAvatar?: React.ReactNode;
 }
 
+// ── Ticks: gray single = sent, gray double = delivered, blue double = read ──
 function MessageTicks({ status }: { status?: ChatMessage['status'] }) {
-  if (!status || status === 'sending') return <Check size={13} className="text-white/50" />;
-  if (status === 'delivered') return <CheckCheck size={13} className="text-white/50" />;
-  if (status === 'read') return <CheckCheck size={13} className="text-emerald-300" />;
-  if (status === 'error') return <AlertCircle size={13} className="text-red-300" />;
+  if (!status || status === 'sending') return <Check size={16} className="text-[#8696A0]" />;
+  if (status === 'delivered') return <CheckCheck size={16} className="text-[#8696A0]" />;
+  if (status === 'read') return <CheckCheck size={16} className="text-[#53BDEB]" />;
+  if (status === 'error') return <AlertCircle size={15} className="text-red-500" />;
   return null;
 }
 
-function getAttachmentIcon(type: string) {
+function MessageMeta({ message, isUser }: { message: ChatMessage; isUser: boolean }) {
+  return (
+    <span className="flex items-center gap-0.5 text-[11px] leading-none text-[#667781] select-none">
+      {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+      {isUser && <MessageTicks status={message.status} />}
+    </span>
+  );
+}
+
+function getAttachmentMeta(type: string) {
   switch (type) {
-    case 'pdf':
+    case 'pdf': return { Icon: FileText, color: '#E53935' };
     case 'doc':
     case 'docx':
     case 'txt':
-    case 'md':
-      return FileText;
+    case 'md': return { Icon: FileText, color: '#2B7CD3' };
     case 'xls':
     case 'xlsx':
-    case 'csv':
-      return Table;
+    case 'csv': return { Icon: Table, color: '#1FA855' };
     case 'jpg':
     case 'jpeg':
     case 'png':
-    case 'webp':
-      return ImageIcon;
-    default:
-      return FileIcon;
+    case 'webp': return { Icon: ImageIcon, color: '#AC44CF' };
+    default: return { Icon: FileIcon, color: '#667781' };
   }
 }
 
-function AttachmentChip({ attachment, onDark }: { attachment: FileAttachment; onDark: boolean }) {
-  const Icon = getAttachmentIcon(attachment.type);
+function AttachmentChip({ attachment }: { attachment: FileAttachment }) {
+  const { Icon, color } = getAttachmentMeta(attachment.type);
   return (
-    <div className="flex items-center gap-2.5 min-w-[180px]">
-      <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0', onDark ? 'bg-white/20' : 'bg-gray-200')}>
-        <Icon size={16} className={onDark ? 'text-white' : 'text-gray-600'} />
+    <div className="flex items-center gap-2.5 min-w-[210px] rounded-md bg-black/[0.06] p-2">
+      <div
+        className="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0"
+        style={{ backgroundColor: `${color}1A` }}
+      >
+        <Icon size={20} style={{ color }} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium truncate">{attachment.name}</p>
-        <div className="flex items-center gap-1.5 mt-0.5">
-          <span className="text-[10px] opacity-70">{formatFileSize(attachment.size)}</span>
+        <p className="text-[13px] font-medium text-[#111B21] truncate">{attachment.name}</p>
+        <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-[#667781]">
+          <span>{formatFileSize(attachment.size)}</span>
           {(attachment.status === 'uploading' || attachment.status === 'processing') && (
-            <span className="flex items-center gap-1 text-[10px] opacity-80">
-              <Loader2 size={10} className="animate-spin" />
+            <span className="flex items-center gap-1">
+              <Loader2 size={11} className="animate-spin" />
               {attachment.status === 'uploading' ? 'Sending...' : 'Analyzing...'}
             </span>
           )}
           {attachment.status === 'ready' && (
-            <span className="flex items-center gap-1 text-[10px] text-emerald-400">
-              <CheckCircle2 size={10} />
-              Analyzed
+            <span className="flex items-center gap-1 text-[#008069]">
+              <CheckCircle2 size={11} /> Analyzed
             </span>
           )}
-          {attachment.status === 'error' && <span className="text-[10px] text-red-300">Failed</span>}
+          {attachment.status === 'error' && <span className="text-red-600">Failed</span>}
         </div>
       </div>
     </div>
   );
 }
 
-export function MessageList({ messages, isLoading, agentName, agentAvatar }: MessageListProps) {
+function dayLabel(d: Date) {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+export function MessageList({ messages, isLoading }: MessageListProps) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -84,50 +100,77 @@ export function MessageList({ messages, isLoading, agentName, agentAvatar }: Mes
   }, [messages, isLoading]);
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-3 scrollbar-thin">
+    <div className="flex-1 overflow-y-auto px-4 py-3 scrollbar-thin">
       <AnimatePresence initial={false}>
-        {messages.map((message) => {
+        {messages.map((message, i) => {
           const isUser = message.role === 'user';
+          const prev = messages[i - 1];
+          const ts = new Date(message.timestamp);
+          const showDay = !prev || new Date(prev.timestamp).toDateString() !== ts.toDateString();
+          const showTail = !prev || prev.role !== message.role || showDay;
+
           return (
             <motion.div
               key={message.id}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className={cn('flex items-end gap-2', isUser && 'flex-row-reverse')}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
             >
-              {!isUser && (agentAvatar ?? null)}
+              {showDay && (
+                <div className="flex justify-center my-2">
+                  <span className="px-3 py-1 rounded-lg bg-white/90 text-[11px] font-medium text-[#54656F] shadow-sm uppercase tracking-wide">
+                    {dayLabel(ts)}
+                  </span>
+                </div>
+              )}
 
-              <div
-                className={cn(
-                  'max-w-[78%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed',
-                  isUser ? 'bg-primary text-white rounded-br-sm' : 'bg-gray-100 text-gray-800 rounded-bl-sm'
-                )}
-              >
-                {message.attachment ? (
-                  <AttachmentChip attachment={message.attachment} onDark={isUser} />
-                ) : message.isTyping ? (
-                  <div className="flex gap-1 items-center h-4 px-1">
-                    {[0, 1, 2].map((i) => (
-                      <motion.div
-                        key={i}
-                        className="w-2 h-2 rounded-full bg-gray-400"
-                        animate={{ y: [0, -4, 0] }}
-                        transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  message.content
-                )}
+              <div className={cn('flex', isUser ? 'justify-end' : 'justify-start', showTail ? 'mt-2' : 'mt-0.5')}>
+                <div
+                  className={cn(
+                    'relative flow-root max-w-[80%] px-2.5 pt-1.5 pb-1 text-[14.2px] leading-[19px] text-[#111B21] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] rounded-[7.5px]',
+                    isUser ? 'bg-[#D9FDD3]' : 'bg-white',
+                    showTail && (isUser ? 'rounded-tr-none' : 'rounded-tl-none')
+                  )}
+                >
+                  {/* Tail */}
+                  {showTail && (
+                    <span
+                      aria-hidden
+                      className={cn('absolute top-0 w-2 h-[13px]', isUser ? '-right-2 bg-[#D9FDD3]' : '-left-2 bg-white')}
+                      style={{
+                        clipPath: isUser ? 'polygon(0 0, 100% 0, 0 100%)' : 'polygon(0 0, 100% 0, 100% 100%)',
+                      }}
+                    />
+                  )}
 
-                {!message.isTyping && (
-                  <div className={cn('flex items-center gap-1 text-[10px] mt-1 opacity-70', isUser ? 'justify-end' : 'justify-start')}>
-                    <span>{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                    {isUser && <MessageTicks status={message.status} />}
-                  </div>
-                )}
+                  {message.attachment ? (
+                    <>
+                      <AttachmentChip attachment={message.attachment} />
+                      <div className="flex justify-end mt-1">
+                        <MessageMeta message={message} isUser={isUser} />
+                      </div>
+                    </>
+                  ) : message.isTyping ? (
+                    <div className="flex gap-1 items-center h-[19px] px-1 py-0.5">
+                      {[0, 1, 2].map((d) => (
+                        <motion.span
+                          key={d}
+                          className="w-[7px] h-[7px] rounded-full bg-[#8696A0]"
+                          animate={{ y: [0, -4, 0], opacity: [0.5, 1, 0.5] }}
+                          transition={{ duration: 0.7, repeat: Infinity, delay: d * 0.15 }}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <span className="whitespace-pre-wrap break-words">{message.content}</span>
+                      <span className="float-right ml-3 mt-1.5 -mb-0.5">
+                        <MessageMeta message={message} isUser={isUser} />
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
             </motion.div>
           );
