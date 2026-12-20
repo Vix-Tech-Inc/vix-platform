@@ -4,10 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Minimize2, Maximize2, RefreshCw, Mic, Keyboard } from 'lucide-react';
 import { useChat } from '@/lib/hooks/useChat';
-import { useVoice } from '@/lib/hooks/useVoice';
+import { useVoiceConversation } from '@/lib/hooks/useVoiceConversation';
 import { useVoiceStore } from '@/lib/stores/voiceStore';
 import { useFileUpload } from '@/lib/hooks/useFileUpload';
-import { detectAgent, agentToVoiceType, AGENTS } from '@/lib/api/voice-provider';
+import { detectAgent, AGENTS } from '@/lib/api/voice-provider';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { QuickReplies } from './QuickReplies';
@@ -28,13 +28,6 @@ const WALLPAPER_STYLE: React.CSSProperties = {
 export function ChatWidget() {
   const { messages, isLoading, sendMessage, clearMessages } = useChat();
   const { uploadMultiple } = useFileUpload();
-  const {
-    isSupported, autoSpeak, rate, transcript, isRecording, mode,
-    activeVoiceType, startListening, stopListening, speak, stopSpeaking,
-    setAutoSpeak, setVolume, setRate,
-  } = useVoice();
-  const isSpeaking = mode === 'speaking';
-
   const { activeAgent, setActiveAgent } = useVoiceStore();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -45,51 +38,9 @@ export function ChatWidget() {
   const isHandingOff = useRef(false);
   const widgetRef = useRef<HTMLDivElement>(null);
   const nativeCameraRef = useRef<HTMLInputElement>(null);
-  const lastSpokenIdRef = useRef<string | null>(null);
-  const prevInputMode = useRef<InputMode>('text');
 
-  const showQuickReplies = messages.length <= 1;
-  const currentAgentInfo = AGENTS[activeAgent];
-
-  // ── Mode switch: never read existing history aloud; leaving voice stops audio ──
-  useEffect(() => {
-    lastSpokenIdRef.current = messages[messages.length - 1]?.id ?? null;
-    if (prevInputMode.current === 'voice' && inputMode === 'text') {
-      stopSpeaking();
-      stopListening();
-    }
-    prevInputMode.current = inputMode;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inputMode]);
-
-  // ── Speak replies ONLY in voice mode, and each message only once ──
-  useEffect(() => {
-    if (inputMode !== 'voice' || !isOpen) return;
-    const last = messages[messages.length - 1];
-    if (!last || last.role !== 'assistant' || last.isTyping || last.attachment) return;
-    if (isLoading) return;
-    if (lastSpokenIdRef.current === last.id) return;
-    lastSpokenIdRef.current = last.id;
-    speak(last.content, agentToVoiceType(activeAgent));
-  }, [messages, isLoading, inputMode, isOpen, speak, activeAgent]);
-
-  // ── Click outside to close ──
-  useEffect(() => {
-    if (!isOpen) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (widgetRef.current && !widgetRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-        setShowCamera(false);
-        stopSpeaking();
-        stopListening();
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, stopSpeaking, stopListening]);
-
-  const handleSendMessage = async (content: string) => {
-    stopSpeaking();
+  const handleSendMessage = async (content: string): Promise<void> => {
+    voice.stopSpeaking();
     const nextAgent = detectAgent(content, activeAgent);
     if (activeAgent === 'amica' && nextAgent === 'nex' && !isHandingOff.current) {
       isHandingOff.current = true;
@@ -99,18 +50,52 @@ export function ChatWidget() {
     await sendMessage(content);
   };
 
+  // Voice: speaks replies sentence by sentence (voice mode only) and reopens the mic after each reply
+  const voice = useVoiceConversation({
+    messages,
+    isLoading,
+    inputMode,
+    isOpen,
+    activeAgent,
+    onUserSpeech: (text) => {
+      void handleSendMessage(text);
+    },
+  });
+
+  const isSpeaking = voice.mode === 'speaking';
+  const showQuickReplies = messages.length <= 1;
+  const currentAgentInfo = AGENTS[activeAgent];
+
+  // Click anywhere outside the widget to close it
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (widgetRef.current && !widgetRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+        setShowCamera(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen]);
+
   const handleVoiceTranscript = (text: string) => {
-    if (text.trim()) handleSendMessage(text);
+    if (text.trim()) void handleSendMessage(text);
   };
 
   const handleClear = () => {
+    voice.endSession();
+    voice.stopSpeaking();
     clearMessages();
     setActiveAgent('amica');
-    stopSpeaking();
-    lastSpokenIdRef.current = 'welcome';
   };
 
-  // ── Camera: native camera app on touch devices, in-widget camera on desktop ──
+  const closeWidget = () => {
+    setIsOpen(false);
+    setShowCamera(false);
+  };
+
+  // Camera: native camera app on touch devices, in-widget camera on desktop
   const openCamera = () => {
     const isTouch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
     if (isTouch) nativeCameraRef.current?.click();
@@ -128,7 +113,7 @@ export function ChatWidget() {
     e.target.value = '';
   };
 
-  const statusDotClass = isRecording
+  const statusDotClass = voice.isRecording
     ? 'bg-red-400 animate-pulse'
     : isSpeaking
     ? 'bg-yellow-300 animate-pulse'
@@ -136,7 +121,7 @@ export function ChatWidget() {
     ? 'bg-[#4ADE80] animate-pulse'
     : 'bg-[#4ADE80]';
 
-  const statusLabel = isRecording
+  const statusLabel = voice.isRecording
     ? 'Listening...'
     : isSpeaking
     ? `${currentAgentInfo.name} speaking...`
@@ -146,14 +131,7 @@ export function ChatWidget() {
 
   return (
     <div ref={widgetRef} style={{ display: 'contents' }}>
-      <input
-        ref={nativeCameraRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={handleNativeCamera}
-      />
+      <input ref={nativeCameraRef} type="file" accept="image/*" capture="environment" hidden onChange={handleNativeCamera} />
 
       <AnimatePresence>
         {!isOpen && (
@@ -196,7 +174,7 @@ export function ChatWidget() {
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center relative overflow-hidden text-white font-semibold flex-shrink-0">
                   {currentAgentInfo.name.charAt(0)}
-                  {isRecording && (
+                  {voice.isRecording && (
                     <span className="absolute top-0 right-0 w-3 h-3 bg-red-500 rounded-full border border-white animate-pulse" />
                   )}
                 </div>
@@ -224,10 +202,7 @@ export function ChatWidget() {
                 <button onClick={() => setIsMinimized(!isMinimized)} className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
                   {isMinimized ? <Maximize2 size={15} /> : <Minimize2 size={15} />}
                 </button>
-                <button
-                  onClick={() => { setIsOpen(false); setShowCamera(false); stopSpeaking(); stopListening(); }}
-                  className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
-                >
+                <button onClick={closeWidget} className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
                   <X size={15} />
                 </button>
               </div>
@@ -238,7 +213,7 @@ export function ChatWidget() {
                 <AnimatePresence>
                   {isSpeaking && (
                     <div className="px-4 py-2 flex justify-center bg-[#F0F2F5]">
-                      <VoicePlayer isSpeaking={isSpeaking} voiceType={activeVoiceType} onStop={stopSpeaking} />
+                      <VoicePlayer isSpeaking={isSpeaking} voiceType={voice.activeVoiceType} onStop={voice.stopSpeaking} />
                     </div>
                   )}
                 </AnimatePresence>
@@ -249,36 +224,36 @@ export function ChatWidget() {
                 </div>
 
                 <AnimatePresence>
-                  {isRecording && transcript && (
+                  {voice.isRecording && voice.transcript && (
                     <motion.div
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
                       className="px-4 py-2 bg-red-50 border-t border-red-100"
                     >
-                      <p className="text-xs text-red-600 italic">🎤 {transcript}...</p>
+                      <p className="text-xs text-red-600 italic">🎤 {voice.transcript}...</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                {inputMode === 'voice' && isSupported ? (
+                {inputMode === 'voice' && voice.isSupported ? (
                   <div className="flex items-center justify-center gap-3 py-3 bg-[#F0F2F5] rounded-b-2xl">
                     <VoiceRecorder
                       onTranscript={handleVoiceTranscript}
-                      isSupported={isSupported}
-                      isRecording={isRecording}
-                      transcript={transcript}
-                      onStart={startListening}
-                      onStop={stopListening}
+                      isSupported={voice.isSupported}
+                      isRecording={voice.isRecording}
+                      transcript={voice.transcript}
+                      onStart={voice.beginTurn}
+                      onStop={voice.endSession}
                     />
                     <VoiceControls
-                      autoSpeak={autoSpeak}
-                      volume={1}
-                      rate={rate}
-                      onAutoSpeakChange={setAutoSpeak}
-                      onVolumeChange={setVolume}
-                      onRateChange={setRate}
-                      isSupported={isSupported}
+                      autoSpeak={voice.autoSpeak}
+                      volume={voice.volume}
+                      rate={voice.rate}
+                      onAutoSpeakChange={voice.setAutoSpeak}
+                      onVolumeChange={voice.setVolume}
+                      onRateChange={voice.setRate}
+                      isSupported={voice.isSupported}
                     />
                   </div>
                 ) : (
@@ -286,7 +261,7 @@ export function ChatWidget() {
                     onSend={handleSendMessage}
                     isLoading={isLoading}
                     onFilesSelected={uploadMultiple}
-                    onVoiceMode={isSupported ? () => setInputMode('voice') : undefined}
+                    onVoiceMode={voice.isSupported ? () => setInputMode('voice') : undefined}
                     onOpenCamera={openCamera}
                   />
                 )}
