@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/api/supabase';
 import type { Conversation, Message } from '@/lib/api/supabase';
+import type { AgentType } from '@/lib/api/voice-provider';
 import { v4 as uuidv4 } from 'uuid';
 
 export type ConversationContext = {
@@ -8,10 +9,15 @@ export type ConversationContext = {
   currency?: string;
   leadId?: string;
   visitorId?: string;
+  agent?: AgentType;
 };
 
 function isActive(conversation: unknown): boolean {
   return (conversation as { is_active?: boolean } | null)?.is_active !== false;
+}
+
+function agentOf(conversation: unknown): AgentType {
+  return (conversation as { agent?: string } | null)?.agent === 'nex' ? 'nex' : 'amica';
 }
 
 async function insertConversation(
@@ -23,6 +29,7 @@ async function insertConversation(
     .insert({
       session_id: sessionId,
       visitor_id: context?.visitorId ?? null,
+      agent: context?.agent ?? 'amica',
       language: context?.language || 'en',
       country: context?.country,
       currency: context?.currency || 'USD',
@@ -69,12 +76,14 @@ async function getVisitorConversation(
 }
 
 export async function getLatestActiveConversation(
-  visitorId: string
+  visitorId: string,
+  agent: AgentType
 ): Promise<Conversation | null> {
   const { data } = await supabaseAdmin
     .from('conversations')
     .select('*')
     .eq('visitor_id', visitorId)
+    .eq('agent', agent)
     .eq('is_active', true)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -83,41 +92,45 @@ export async function getLatestActiveConversation(
 }
 
 /**
- * The server decides which conversation is current:
- * 1. the one the client asked for, but only if it belongs to this visitor and is active
- * 2. otherwise the visitor's latest active conversation
+ * The server decides which conversation is current, per agent:
+ * 1. the one the client asked for, if it belongs to this visitor, is active and is this agent's
+ * 2. otherwise the visitor's latest active conversation with this agent
  * 3. otherwise a brand-new one
  */
 export async function resolveConversationForVisitor(
   visitorId: string,
+  agent: AgentType,
   requestedSessionId: string | undefined,
   context?: ConversationContext
 ): Promise<Conversation | null> {
   if (requestedSessionId) {
     const owned = await getVisitorConversation(visitorId, requestedSessionId);
-    if (owned && isActive(owned)) return owned;
+    if (owned && isActive(owned) && agentOf(owned) === agent) return owned;
   }
 
-  const latest = await getLatestActiveConversation(visitorId);
+  const latest = await getLatestActiveConversation(visitorId, agent);
   if (latest) return latest;
 
-  return insertConversation(uuidv4(), { ...context, visitorId });
+  return insertConversation(uuidv4(), { ...context, visitorId, agent });
 }
 
+/** Ends this agent's active chat and opens a fresh one. The other agent's chat is untouched. */
 export async function startNewConversationForVisitor(
   visitorId: string,
+  agent: AgentType,
   context?: ConversationContext
 ): Promise<Conversation | null> {
   await supabaseAdmin
     .from('conversations')
     .update({ is_active: false, ended_at: new Date().toISOString() })
     .eq('visitor_id', visitorId)
+    .eq('agent', agent)
     .eq('is_active', true);
 
-  return insertConversation(uuidv4(), { ...context, visitorId });
+  return insertConversation(uuidv4(), { ...context, visitorId, agent });
 }
 
-/** Deletes this visitor's chats and messages. A lead record, if one exists, is NOT touched. */
+/** Deletes ALL of this visitor's chats and messages. A lead record, if one exists, is NOT touched. */
 export async function deleteVisitorHistory(
   visitorId: string
 ): Promise<{ ok: boolean; count: number }> {

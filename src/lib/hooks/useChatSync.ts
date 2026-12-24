@@ -1,9 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useChatStore, type ChatMessage } from '@/lib/stores/chatStore';
+import {
+  useChatStore,
+  THREAD_IDS,
+  type ChatMessage,
+  type ThreadId,
+} from '@/lib/stores/chatStore';
 
-type ChatEvent = 'sync' | 'reset';
+type ChatEvent = { type: 'sync' } | { type: 'reset'; agent?: ThreadId };
 
 const CHANNEL_NAME = 'vix-chat';
 let channel: BroadcastChannel | null = null;
@@ -15,11 +20,14 @@ function getChannel(): BroadcastChannel | null {
 }
 
 /** Tells the visitor's other tabs that something changed. */
-export function postChatEvent(type: ChatEvent) {
-  getChannel()?.postMessage({ type });
+export function postChatEvent(type: 'sync' | 'reset', agent?: ThreadId) {
+  const event: ChatEvent = type === 'reset' ? { type: 'reset', agent } : { type: 'sync' };
+  getChannel()?.postMessage(event);
 }
 
 type ServerMessage = { id: string; role: 'user' | 'assistant'; content: string; createdAt: string };
+type ServerThread = { sessionId: string; messages: ServerMessage[] } | null;
+type HistoryResponse = { threads: Record<ThreadId, ServerThread>; lastActive: ThreadId | null };
 
 function toChatMessages(rows: ServerMessage[]): ChatMessage[] {
   return rows.map((r) => ({
@@ -33,13 +41,14 @@ function toChatMessages(rows: ServerMessage[]): ChatMessage[] {
 
 let requestCounter = 0;
 let lastFetchAt = 0;
+let initialised = false; // reopen the last-used chat only once per page load
 
 async function loadHistory() {
   if (Date.now() - lastFetchAt < 1500) return; // focus + visibilitychange often fire together
   lastFetchAt = Date.now();
   const ticket = ++requestCounter;
 
-  let data: { sessionId: string | null; messages: ServerMessage[] };
+  let data: HistoryResponse;
   try {
     const res = await fetch('/api/chat/history', { cache: 'no-store' });
     if (!res.ok) return;
@@ -47,33 +56,48 @@ async function loadHistory() {
   } catch {
     return; // worst case the visitor just sees the welcome message
   }
-  if (ticket !== requestCounter) return;
+  if (ticket !== requestCounter || !data.threads) return;
 
   const state = useChatStore.getState();
 
-  // Never touch a chat that is mid-send or mid-upload
+  // Never touch chats that are mid-send or mid-upload
   const busy =
-    state.isLoading ||
-    state.messages.some(
-      (m) =>
-        m.isTyping ||
-        m.status === 'sending' ||
-        m.attachment?.status === 'uploading' ||
-        m.attachment?.status === 'processing'
+    state.loadingThread !== null ||
+    THREAD_IDS.some((id) =>
+      state.threads[id].messages.some(
+        (m) =>
+          m.isTyping ||
+          m.status === 'sending' ||
+          m.attachment?.status === 'uploading' ||
+          m.attachment?.status === 'processing'
+      )
     );
   if (busy) return;
 
-  if (data.sessionId && !state.conversationId) state.setConversationId(data.sessionId);
+  for (const id of THREAD_IDS) {
+    const remote = data.threads[id];
+    if (!remote) continue;
+    const local = state.threads[id];
 
-  // File bubbles and their analysis only exist in this tab for now, so don't replace them
-  if (state.messages.some((m) => m.attachment)) return;
+    if (!local.conversationId) state.setConversationId(id, remote.sessionId);
 
-  // History only ever grows: a refresh can add what another tab wrote, but never remove anything
-  const localCount = state.messages.filter((m) => m.id !== 'welcome').length;
-  if (data.messages.length <= localCount) return;
+    // File bubbles and their analysis only exist in this tab for now, so don't replace them
+    if (local.messages.some((m) => m.attachment)) continue;
 
-  if (data.sessionId) state.setConversationId(data.sessionId);
-  state.setMessages(toChatMessages(data.messages));
+    // History only ever grows: a refresh can add what another tab wrote, but never remove anything
+    const localCount = local.messages.filter((m) => m.id !== 'welcome').length;
+    if (remote.messages.length <= localCount) continue;
+
+    state.setConversationId(id, remote.sessionId);
+    state.setThreadMessages(id, toChatMessages(remote.messages));
+  }
+
+  if (!initialised) {
+    initialised = true;
+    if (data.lastActive && data.lastActive !== state.activeThread) {
+      state.setActiveThread(data.lastActive);
+    }
+  }
 }
 
 export function useChatSync(isOpen: boolean) {
@@ -101,14 +125,18 @@ export function useChatSync(isOpen: boolean) {
     };
   }, [isOpen]);
 
-  // Other tabs: "sync" = new messages exist, "reset" = new conversation or history deleted
+  // Other tabs: "sync" = new messages exist, "reset" = a chat was restarted or history deleted
   useEffect(() => {
     const ch = getChannel();
     if (!ch) return;
-    const onMessage = (event: MessageEvent<{ type?: ChatEvent }>) => {
-      if (event.data?.type === 'reset') {
-        useChatStore.getState().resetConversation();
-      } else if (event.data?.type === 'sync' && openRef.current) {
+    const onMessage = (event: MessageEvent<ChatEvent>) => {
+      const data = event.data;
+      if (!data) return;
+      if (data.type === 'reset') {
+        const store = useChatStore.getState();
+        if (data.agent) store.resetThread(data.agent);
+        else store.resetAll();
+      } else if (data.type === 'sync' && openRef.current) {
         lastFetchAt = 0; // an explicit sync bypasses the throttle
         void loadHistory();
       }

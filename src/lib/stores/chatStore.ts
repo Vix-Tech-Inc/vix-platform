@@ -1,4 +1,8 @@
 import { create } from 'zustand';
+import type { AgentType } from '@/lib/api/voice-provider';
+
+export type ThreadId = AgentType;
+export const THREAD_IDS: ThreadId[] = ['amica', 'nex'];
 
 export type MessageStatus = 'sending' | 'delivered' | 'read' | 'error';
 
@@ -22,23 +26,32 @@ export interface ChatMessage {
   attachment?: FileAttachment;
 }
 
-interface ChatStore {
+export interface Thread {
   messages: ChatMessage[];
-  isLoading: boolean;
+  conversationId: string | null;
+  unread: number;
+}
+
+type Threads = Record<ThreadId, Thread>;
+
+interface ChatStore {
+  threads: Threads;
+  activeThread: ThreadId;
+  loadingThread: ThreadId | null;
   isOpen: boolean;
   error: string | null;
-  conversationId: string | null;
 
-  addMessage: (message: Omit<ChatMessage, 'id' | 'timestamp'>) => string;
+  addMessage: (message: Omit<ChatMessage, 'id' | 'timestamp'>, thread?: ThreadId) => string;
   updateMessage: (id: string, patch: Partial<ChatMessage>) => void;
   appendToMessage: (id: string, chunk: string) => void;
-  setMessages: (messages: ChatMessage[]) => void;
-  setLoading: (loading: boolean) => void;
+  setThreadMessages: (thread: ThreadId, messages: ChatMessage[]) => void;
+  setConversationId: (thread: ThreadId, id: string | null) => void;
+  setActiveThread: (thread: ThreadId) => void;
+  setLoadingThread: (thread: ThreadId | null) => void;
   setOpen: (open: boolean) => void;
   setError: (error: string | null) => void;
-  resetConversation: () => void;
-  clearMessages: () => void;
-  setConversationId: (id: string | null) => void;
+  resetThread: (thread: ThreadId) => void;
+  resetAll: () => void;
 }
 
 function makeWelcome(): ChatMessage {
@@ -51,43 +64,93 @@ function makeWelcome(): ChatMessage {
   };
 }
 
+function emptyThread(id: ThreadId): Thread {
+  return { messages: id === 'amica' ? [makeWelcome()] : [], conversationId: null, unread: 0 };
+}
+
+function mapMessages(threads: Threads, fn: (m: ChatMessage) => ChatMessage): Threads {
+  return {
+    amica: { ...threads.amica, messages: threads.amica.messages.map(fn) },
+    nex: { ...threads.nex, messages: threads.nex.messages.map(fn) },
+  };
+}
+
 export const useChatStore = create<ChatStore>((set, get) => ({
-  messages: [makeWelcome()],
-  isLoading: false,
+  threads: { amica: emptyThread('amica'), nex: emptyThread('nex') },
+  activeThread: 'amica',
+  loadingThread: null,
   isOpen: false,
   error: null,
-  conversationId: null,
 
-  addMessage: (message) => {
+  addMessage: (message, thread) => {
+    const target = thread ?? get().activeThread;
     const id = `msg-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    set((state) => ({
-      messages: [...state.messages, { ...message, id, timestamp: new Date() }],
-    }));
+    set((state) => {
+      const current = state.threads[target];
+      const arrivedInBackground =
+        target !== state.activeThread && message.role === 'assistant' && !message.attachment;
+      return {
+        threads: {
+          ...state.threads,
+          [target]: {
+            ...current,
+            messages: [...current.messages, { ...message, id, timestamp: new Date() }],
+            unread: arrivedInBackground ? current.unread + 1 : current.unread,
+          },
+        },
+      };
+    });
     return id;
   },
 
   updateMessage: (id, patch) =>
     set((state) => ({
-      messages: state.messages.map((m) => (m.id === id ? { ...m, ...patch } : m)),
+      threads: mapMessages(state.threads, (m) => (m.id === id ? { ...m, ...patch } : m)),
     })),
 
   appendToMessage: (id, chunk) =>
     set((state) => ({
-      messages: state.messages.map((m) =>
+      threads: mapMessages(state.threads, (m) =>
         m.id === id ? { ...m, content: m.content + chunk, isTyping: false } : m
       ),
     })),
 
-  setMessages: (messages) => set({ messages: messages.length ? messages : [makeWelcome()] }),
+  setThreadMessages: (thread, messages) =>
+    set((state) => {
+      const list = messages.filter((m) => m.id !== 'welcome');
+      const next = thread === 'amica' ? [makeWelcome(), ...list] : list;
+      return { threads: { ...state.threads, [thread]: { ...state.threads[thread], messages: next } } };
+    }),
 
-  setLoading: (loading) => set({ isLoading: loading }),
+  setConversationId: (thread, id) =>
+    set((state) => ({
+      threads: { ...state.threads, [thread]: { ...state.threads[thread], conversationId: id } },
+    })),
+
+  setActiveThread: (thread) =>
+    set((state) => ({
+      activeThread: thread,
+      threads: { ...state.threads, [thread]: { ...state.threads[thread], unread: 0 } },
+    })),
+
+  setLoadingThread: (thread) => set({ loadingThread: thread }),
   setOpen: (open) => set({ isOpen: open }),
   setError: (error) => set({ error }),
 
-  resetConversation: () =>
-    set({ messages: [makeWelcome()], conversationId: null, error: null, isLoading: false }),
+  resetThread: (thread) =>
+    set((state) => ({
+      threads: { ...state.threads, [thread]: emptyThread(thread) },
+      // an emptied Nex chat has nothing to show, so fall back to Amica
+      activeThread: thread === 'nex' && state.activeThread === 'nex' ? 'amica' : state.activeThread,
+      loadingThread: state.loadingThread === thread ? null : state.loadingThread,
+      error: null,
+    })),
 
-  clearMessages: () => get().resetConversation(),
-
-  setConversationId: (id) => set({ conversationId: id }),
+  resetAll: () =>
+    set({
+      threads: { amica: emptyThread('amica'), nex: emptyThread('nex') },
+      activeThread: 'amica',
+      loadingThread: null,
+      error: null,
+    }),
 }));

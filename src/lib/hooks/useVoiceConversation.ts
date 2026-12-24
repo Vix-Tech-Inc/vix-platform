@@ -67,6 +67,15 @@ export function useVoiceConversation({
     idleRef.current = tryResume;
   }, [tryResume]);
 
+  // ── NEW: switching to the other agent's chat ───────────────
+  // Whatever is already in that chat is never read aloud. This does not touch
+  // the hands-free session, so the mic keeps working across a handover.
+  useEffect(() => {
+    const list = messagesRef.current;
+    const last = list[list.length - 1];
+    spokenRef.current = { id: last?.id ?? null, chars: last?.content.length ?? 0 };
+  }, [activeAgent]);
+
   // ── Entering/leaving voice mode or closing the widget ──────
   // Whatever is already on screen is never read aloud, and leaving voice silences everything.
   useEffect(() => {
@@ -84,7 +93,7 @@ export function useVoiceConversation({
   // ── Speak the reply sentence by sentence while it streams ──
   useEffect(() => {
     if (inputMode !== 'voice' || !isOpen) return;
-    if (messages.length < 2) return; // only the welcome message
+    if (messages.length < 2) return; // nothing to answer yet
     const last = messages[messages.length - 1];
     if (last.role !== 'assistant' || last.attachment) return;
 

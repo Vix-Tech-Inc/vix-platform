@@ -1,12 +1,15 @@
 import { useCallback, useRef } from 'react';
-import { useChatStore } from '@/lib/stores/chatStore';
+import { useChatStore, type ThreadId } from '@/lib/stores/chatStore';
 import { useLocationStore } from '@/lib/stores/locationStore';
 import { buildApiMessages } from '@/lib/utils/chat-history';
-// import { postChatEvent } from '@/lib/hooks/useChatSync';
+import { detectAgent } from '@/lib/api/voice-provider';
 import { postChatEvent } from '@/lib/hooks/useChatSync';
 
 const SESSION_MARKER = '__SESSION__:';
 const IDLE_TIMEOUT_MS = 30_000; // abort if the server goes silent this long
+const HANDOFF_PAUSE_MS = 700; // lets Amica's last words land before Nex's chat opens
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 class ChatRequestError extends Error {
   constructor(public status: number) {
@@ -28,26 +31,17 @@ function friendlyError(err: unknown, timedOut: boolean): string {
 }
 
 export function useChat() {
-  const {
-    messages,
-    isLoading,
-    isOpen,
-    error,
-    addMessage,
-    updateMessage,
-    appendToMessage,
-    setLoading,
-    setOpen,
-    setError,
-    resetConversation,
-    setConversationId,
-  } = useChatStore();
+  const threads = useChatStore((s) => s.threads);
+  const activeThread = useChatStore((s) => s.activeThread);
+  const loadingThread = useChatStore((s) => s.loadingThread);
+  const isOpen = useChatStore((s) => s.isOpen);
+  const error = useChatStore((s) => s.error);
 
   const { country, language, currency } = useLocationStore();
 
   const sendingRef = useRef(false); // blocks double-sends even within the same render
   const abortRef = useRef<AbortController | null>(null);
-  const forceNewRef = useRef(false); // set if "New conversation" couldn't reach the server
+  const forceNewRef = useRef<Record<ThreadId, boolean>>({ amica: false, nex: false });
 
   const trackEvent = useCallback(
     (eventName: string, properties?: Record<string, unknown>) => {
@@ -69,19 +63,23 @@ export function useChat() {
 
   const handleOpen = useCallback(
     (open: boolean) => {
-      setOpen(open);
+      useChatStore.getState().setOpen(open);
       if (open) trackEvent('chat_opened', { source: 'chat_widget' });
     },
-    [setOpen, trackEvent]
+    [trackEvent]
   );
+
+  const openThread = useCallback((thread: ThreadId) => {
+    useChatStore.getState().setActiveThread(thread);
+  }, []);
 
   // Stops an in-flight reply (used by "New conversation" and "Delete history")
   const cancel = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
     sendingRef.current = false;
-    setLoading(false);
-  }, [setLoading]);
+    useChatStore.getState().setLoadingThread(null);
+  }, []);
 
   const sendMessage = useCallback(
     async (rawContent: string) => {
@@ -89,12 +87,9 @@ export function useChat() {
       if (!content || sendingRef.current) return;
       sendingRef.current = true;
 
-      // Build the model's context from the store as it is right now, BEFORE adding the new message
-      const apiMessages = buildApiMessages(useChatStore.getState().messages, content);
-
-      const userMessageId = addMessage({ role: 'user', content, status: 'sending' }); // gray ✓
-      setLoading(true);
-      setError(null);
+      const getStore = useChatStore.getState;
+      const startThread = getStore().activeThread;
+      const goingToNex = startThread === 'amica' && detectAgent(content, 'amica') === 'nex';
 
       const controller = new AbortController();
       abortRef.current = controller;
@@ -108,162 +103,215 @@ export function useChat() {
         }, IDLE_TIMEOUT_MS);
       };
 
-      let assistantMessageId: string | null = null;
+      const location = { country: country.name, currency, language: language.code };
+
+      // One visitor message -> one user bubble -> one streamed reply, inside one chat
+      const turn = async (target: ThreadId, extra: Record<string, unknown>): Promise<boolean> => {
+        // Built BEFORE the new bubble is added, so the message isn't included twice
+        const apiMessages = buildApiMessages(getStore().threads[target].messages, content);
+
+        const userMessageId = getStore().addMessage(
+          { role: 'user', content, status: 'sending' }, // gray ✓
+          target
+        );
+        getStore().setLoadingThread(target);
+        getStore().setError(null);
+
+        let assistantMessageId: string | null = null;
+
+        try {
+          armTimer();
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              messages: apiMessages,
+              agent: target,
+              sessionId: getStore().threads[target].conversationId ?? undefined,
+              newConversation: forceNewRef.current[target] || undefined,
+              location,
+              ...extra,
+            }),
+          });
+
+          if (!response.ok || !response.body) throw new ChatRequestError(response.status);
+          forceNewRef.current[target] = false;
+
+          getStore().updateMessage(userMessageId, { status: 'delivered' }); // gray ✓✓
+          assistantMessageId = getStore().addMessage(
+            { role: 'assistant', content: '', isTyping: true },
+            target
+          );
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          let markerResolved = false;
+          let markedRead = false;
+
+          while (true) {
+            armTimer();
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            if (!markerResolved) {
+              // Still could be the start of the marker: wait for more bytes
+              if (buffer.length < SESSION_MARKER.length && SESSION_MARKER.startsWith(buffer)) continue;
+              if (buffer.startsWith(SESSION_MARKER)) {
+                const newline = buffer.indexOf('\n');
+                if (newline === -1) continue; // marker line not complete yet
+                const id = buffer.slice(SESSION_MARKER.length, newline).trim();
+                if (id) getStore().setConversationId(target, id);
+                buffer = buffer.slice(newline + 1);
+              }
+              markerResolved = true;
+            }
+
+            if (buffer) {
+              if (!markedRead) {
+                getStore().updateMessage(userMessageId, { status: 'read' }); // blue ✓✓
+                markedRead = true;
+              }
+              getStore().appendToMessage(assistantMessageId, buffer);
+              buffer = '';
+            }
+          }
+          clearTimeout(idleTimer);
+
+          const finished = getStore().threads[target].messages.find((m) => m.id === assistantMessageId);
+          if (finished && !finished.content) {
+            getStore().updateMessage(assistantMessageId, {
+              content: "I didn't get a reply that time. Please try again.",
+              isTyping: false,
+              isError: true,
+            });
+          }
+
+          trackEvent('chat_message_sent', { agent: target, messageCount: apiMessages.length, hasResponse: true });
+          return true;
+        } catch (err) {
+          clearTimeout(idleTimer);
+          const aborted = err instanceof DOMException && err.name === 'AbortError';
+          if (aborted && !timedOut) return false; // the visitor cancelled on purpose: nothing to report
+
+          const message = friendlyError(err, timedOut);
+          getStore().setError(message);
+          getStore().updateMessage(userMessageId, { status: 'error' });
+
+          const current = assistantMessageId
+            ? getStore().threads[target].messages.find((m) => m.id === assistantMessageId)
+            : undefined;
+
+          if (current?.content) {
+            getStore().updateMessage(current.id, { isTyping: false }); // keep the partial reply
+          } else if (current) {
+            getStore().updateMessage(current.id, { content: message, isTyping: false, isError: true });
+          } else {
+            getStore().addMessage({ role: 'assistant', content: message, isError: true }, target);
+          }
+
+          trackEvent('chat_error', { agent: target, error: message });
+          return false;
+        }
+      };
 
       try {
-        armTimer();
-        const response = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            messages: apiMessages,
-            sessionId: useChatStore.getState().conversationId ?? undefined,
-            newConversation: forceNewRef.current || undefined,
-            location: { country: country.name, currency, language: language.code },
-          }),
-        });
+        if (goingToNex) {
+          const nexAlreadyHasChat = getStore().threads.nex.messages.length > 0;
 
-        if (!response.ok || !response.body) throw new ChatRequestError(response.status);
-        forceNewRef.current = false;
-
-        updateMessage(userMessageId, { status: 'delivered' }); // gray ✓✓
-        assistantMessageId = addMessage({ role: 'assistant', content: '', isTyping: true });
-
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        let markerResolved = false;
-        let markedRead = false;
-
-        while (true) {
-          armTimer();
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-
-          if (!markerResolved) {
-            // Still could be the start of the marker: wait for more bytes
-            if (buffer.length < SESSION_MARKER.length && SESSION_MARKER.startsWith(buffer)) continue;
-            if (buffer.startsWith(SESSION_MARKER)) {
-              const newline = buffer.indexOf('\n');
-              if (newline === -1) continue; // marker line not complete yet
-              const id = buffer.slice(SESSION_MARKER.length, newline).trim();
-              if (id) setConversationId(id);
-              buffer = buffer.slice(newline + 1);
-            }
-            markerResolved = true;
-          }
-
-          if (buffer) {
-            if (!markedRead) {
-              updateMessage(userMessageId, { status: 'read' }); // blue ✓✓
-              markedRead = true;
-            }
-            appendToMessage(assistantMessageId, buffer);
-            buffer = '';
-          }
-        }
-
-        const finished = useChatStore.getState().messages.find((m) => m.id === assistantMessageId);
-        if (finished && !finished.content) {
-          updateMessage(assistantMessageId, {
-            content: "I didn't get a reply that time. Please try again.",
-            isTyping: false,
-            isError: true,
+          // 1) Amica answers in her own chat, saying she is bringing Nex in
+          const amicaDone = await turn('amica', {
+            handoffTo: 'nex',
+            handoffReturning: nexAlreadyHasChat,
           });
+          if (!amicaDone) return;
+
+          getStore().setLoadingThread(null); // lets the voice finish her last sentence
+          await sleep(HANDOFF_PAUSE_MS);
+          if (controller.signal.aborted) return;
+
+          // 2) Nex's chat opens, with the visitor's message forwarded as its first bubble
+          getStore().setActiveThread('nex');
+          trackEvent('agent_handoff', { from: 'amica', to: 'nex', returning: nexAlreadyHasChat });
+          await sleep(60);
+          if (controller.signal.aborted) return;
+
+          await turn('nex', { handoffIntro: !nexAlreadyHasChat });
+        } else {
+          await turn(startThread, {});
         }
 
-        trackEvent('chat_message_sent', { messageCount: apiMessages.length, hasResponse: true });
         // Give the server a moment to save the reply, then tell other tabs
         setTimeout(() => postChatEvent('sync'), 1000);
-      } catch (err) {
-        const aborted = err instanceof DOMException && err.name === 'AbortError';
-        if (aborted && !timedOut) return; // the visitor cancelled on purpose: nothing to report
-
-        const message = friendlyError(err, timedOut);
-        setError(message);
-        updateMessage(userMessageId, { status: 'error' });
-
-        const current = assistantMessageId
-          ? useChatStore.getState().messages.find((m) => m.id === assistantMessageId)
-          : undefined;
-
-        if (current?.content) {
-          updateMessage(current.id, { isTyping: false }); // keep the partial reply
-        } else if (current) {
-          updateMessage(current.id, { content: message, isTyping: false, isError: true });
-        } else {
-          addMessage({ role: 'assistant', content: message, isError: true });
-        }
-
-        trackEvent('chat_error', { error: message });
       } finally {
         clearTimeout(idleTimer);
         if (abortRef.current === controller) {
           abortRef.current = null;
           sendingRef.current = false;
-          setLoading(false);
+          getStore().setLoadingThread(null);
         }
       }
     },
-    [
-      country,
-      language,
-      currency,
-      addMessage,
-      updateMessage,
-      appendToMessage,
-      setLoading,
-      setError,
-      setConversationId,
-      trackEvent,
-    ]
+    [country, language, currency, trackEvent]
   );
 
+  // "New conversation" restarts only the chat that is open
   const startNewConversation = useCallback(async () => {
     cancel();
-    resetConversation(); // the UI resets instantly
-    postChatEvent('reset');
+    const target = useChatStore.getState().activeThread;
+    useChatStore.getState().resetThread(target); // the UI resets instantly
+    postChatEvent('reset', target);
     try {
       const res = await fetch('/api/chat/history', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ language: language.code, country: country.name, currency }),
+        body: JSON.stringify({
+          agent: target,
+          language: language.code,
+          country: country.name,
+          currency,
+        }),
       });
       if (!res.ok) throw new Error('failed');
       const data = await res.json();
-      if (data.sessionId) setConversationId(data.sessionId);
-      forceNewRef.current = false;
+      if (data.sessionId) useChatStore.getState().setConversationId(target, data.sessionId);
+      forceNewRef.current[target] = false;
     } catch {
-      forceNewRef.current = true; // the next message asks the server to start fresh
+      forceNewRef.current[target] = true; // the next message asks the server to start fresh
     }
-  }, [cancel, resetConversation, setConversationId, language, country, currency]);
+  }, [cancel, language, country, currency]);
 
+  // Erases the history of BOTH chats
   const deleteMyHistory = useCallback(async (): Promise<boolean> => {
     cancel();
     try {
       const res = await fetch('/api/chat/history', { method: 'DELETE' });
       if (!res.ok) return false;
-      resetConversation();
-      forceNewRef.current = false;
+      useChatStore.getState().resetAll();
+      forceNewRef.current = { amica: false, nex: false };
       postChatEvent('reset');
       return true;
     } catch {
       return false;
     }
-  }, [cancel, resetConversation]);
+  }, [cancel]);
 
   return {
-    messages,
-    isLoading,
+    threads,
+    activeThread,
+    loadingThread,
+    messages: threads[activeThread].messages,
+    isLoading: loadingThread !== null, // something is being sent (blocks the send button)
+    isThreadLoading: loadingThread === activeThread, // the open chat is waiting for a reply
     isOpen,
     error,
     sendMessage,
     cancel,
+    openThread,
     setOpen: handleOpen,
     startNewConversation,
     deleteMyHistory,
-    clearMessages: startNewConversation,
   };
 }
