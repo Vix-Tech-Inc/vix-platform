@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react';
 import { useChatStore, type ThreadId } from '@/lib/stores/chatStore';
 import { useLocationStore } from '@/lib/stores/locationStore';
 import { buildApiMessages } from '@/lib/utils/chat-history';
-import { detectAgent } from '@/lib/api/voice-provider';
+import { shouldHandOffToNex } from '@/lib/api/agent-routing';
 import { postChatEvent } from '@/lib/hooks/useChatSync';
 
 const SESSION_MARKER = '__SESSION__:';
@@ -89,7 +89,7 @@ export function useChat() {
 
       const getStore = useChatStore.getState;
       const startThread = getStore().activeThread;
-      const goingToNex = startThread === 'amica' && detectAgent(content, 'amica') === 'nex';
+      const goingToNex = startThread === 'amica' && shouldHandOffToNex(content);
 
       const controller = new AbortController();
       abortRef.current = controller;

@@ -1,4 +1,5 @@
 import { chat, type AIMessage } from './ai-provider';
+import { buildAmicaPrompt } from './agent-prompts';
 
 export type FileAnalysis = {
   projectType: string;
@@ -13,6 +14,43 @@ export type FileAnalysis = {
   summary: string;
   clientContext: string;
 };
+
+const ANALYST_SYSTEM =
+  'You are a precise document analyst for Vix Technologies. Reply with one valid JSON object and nothing else: no markdown, no commentary.';
+
+function fallbackAnalysis(fileName: string): FileAnalysis {
+  return {
+    projectType: 'Technology Project',
+    services: ['Software Development'],
+    requirements: ['Custom software solution required'],
+    budget: 'Not specified',
+    timeline: 'Not specified',
+    industry: 'Not specified',
+    technologies: [],
+    keyInsights: [
+      `Document "${fileName}" was successfully uploaded`,
+      'Manual review recommended for detailed requirements',
+    ],
+    suggestedQuestions: [
+      'Can you tell me more about your specific requirements?',
+      'What is your expected timeline for this project?',
+      'Do you have a budget range in mind?',
+    ],
+    summary: `A document "${fileName}" has been uploaded. Our team will review it and provide personalized recommendations.`,
+    clientContext: 'Document uploaded for review',
+  };
+}
+
+// Models sometimes wrap JSON in fences or add a sentence around it: take the outermost {...}
+function parseJsonObject(text: string): Record<string, unknown> {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start === -1 || end <= start) throw new Error('No JSON object in the reply');
+  return JSON.parse(text.slice(start, end + 1)) as Record<string, unknown>;
+}
+
+const asStringArray = (value: unknown, fallback: string[]): string[] =>
+  Array.isArray(value) ? value.map(String).filter(Boolean) : fallback;
 
 // ─── Analyze file content with AI ────────────────────────────
 export async function analyzeFileWithAI(
@@ -51,37 +89,33 @@ Respond ONLY with valid JSON. No markdown, no explanation.`;
   const messages: AIMessage[] = [{ role: 'user', content: prompt }];
 
   try {
-    const response = await chat(messages);
-    const cleaned = response.text
-      .replace(/```json\n?/g, '')
-      .replace(/```\n?/g, '')
-      .trim();
+    const response = await chat(messages, {
+      systemPromptOverride: ANALYST_SYSTEM,
+      knowledge: false,
+      maxTokens: 1400,
+      temperature: 0.2,
+    });
 
-    const analysis = JSON.parse(cleaned) as FileAnalysis;
-    return analysis;
+    const parsed = parseJsonObject(response.text);
+    const base = fallbackAnalysis(fileName);
+
+    return {
+      projectType: typeof parsed.projectType === 'string' ? parsed.projectType : base.projectType,
+      services: asStringArray(parsed.services, base.services),
+      requirements: asStringArray(parsed.requirements, base.requirements),
+      budget: typeof parsed.budget === 'string' ? parsed.budget : base.budget,
+      timeline: typeof parsed.timeline === 'string' ? parsed.timeline : base.timeline,
+      industry: typeof parsed.industry === 'string' ? parsed.industry : base.industry,
+      technologies: asStringArray(parsed.technologies, []),
+      keyInsights: asStringArray(parsed.keyInsights, base.keyInsights),
+      suggestedQuestions: asStringArray(parsed.suggestedQuestions, base.suggestedQuestions),
+      summary: typeof parsed.summary === 'string' ? parsed.summary : base.summary,
+      clientContext:
+        typeof parsed.clientContext === 'string' ? parsed.clientContext : base.clientContext,
+    };
   } catch (error) {
     console.error('File analysis error:', error);
-    // Return structured fallback
-    return {
-      projectType: 'Technology Project',
-      services: ['Software Development'],
-      requirements: ['Custom software solution required'],
-      budget: 'Not specified',
-      timeline: 'Not specified',
-      industry: 'Not specified',
-      technologies: [],
-      keyInsights: [
-        `Document "${fileName}" was successfully uploaded`,
-        'Manual review recommended for detailed requirements',
-      ],
-      suggestedQuestions: [
-        'Can you tell me more about your specific requirements?',
-        'What is your expected timeline for this project?',
-        'Do you have a budget range in mind?',
-      ],
-      summary: `A document "${fileName}" has been uploaded. Our team will review it and provide personalized recommendations.`,
-      clientContext: 'Document uploaded for review',
-    };
+    return fallbackAnalysis(fileName);
   }
 }
 
@@ -91,7 +125,7 @@ export async function generateFileResponse(
   extractedText: string,
   fileName: string
 ): Promise<string> {
-  const prompt = `You are Amica, the AI assistant and Marketing Strategist for Vix Technologies. A client has uploaded a document and you have analyzed it.
+  const prompt = `A client has uploaded a document and you have analyzed it.
 
 ## Document Analysis Results
 Project Type: ${analysis.projectType}
@@ -116,14 +150,18 @@ Write a warm, professional, and helpful response (3-4 sentences) that:
 3. Highlights 1-2 key insights showing you truly understood their needs
 4. Ends with a clear next step (getting a quote, scheduling a call, etc.)
 
-Be specific — mention actual details from the document to show you read it carefully.`;
+Be specific: mention actual details from the document to show you read it carefully.`;
 
   const messages: AIMessage[] = [{ role: 'user', content: prompt }];
 
   try {
-    const response = await chat(messages);
+    const response = await chat(messages, {
+      systemPromptOverride: buildAmicaPrompt({}),
+      knowledge: false,
+      maxTokens: 400,
+    });
     return response.text;
   } catch {
-    return `I've analyzed your document "${fileName}" and identified several key requirements for your ${analysis.projectType}. Based on what I've read, our ${analysis.services.join(' and ')} team would be the best fit for this project. I've noted ${analysis.requirements.length} specific requirements — would you like to discuss these in detail and get a custom quote?`;
+    return `I've analyzed your document "${fileName}" and identified several key requirements for your ${analysis.projectType}. Based on what I've read, our ${analysis.services.join(' and ')} team would be the best fit for this project. I've noted ${analysis.requirements.length} specific requirements. Would you like to discuss these in detail and get a custom quote?`;
   }
 }
