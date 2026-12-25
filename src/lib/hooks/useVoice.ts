@@ -28,7 +28,12 @@ export interface UseVoiceOptions {
   onSpeechIdle?: () => void;
 }
 
+// After a failed TTS request (for example ElevenLabs credits used up), skip the network
+// and use the browser voice for 5 minutes, instead of waiting on a failing request per sentence.
+let ttsRetryAt = 0;
+
 async function fetchAudioUrl(text: string, voiceType: VoiceType): Promise<string | null> {
+  if (Date.now() < ttsRetryAt) return null;
   try {
     const response = await fetch('/api/voice/tts', {
       method: 'POST',
@@ -40,11 +45,11 @@ async function fetchAudioUrl(text: string, voiceType: VoiceType): Promise<string
     if (blob.size === 0) throw new Error('Empty audio response');
     return URL.createObjectURL(blob);
   } catch (error) {
-    console.error('TTS fetch failed, falling back to browser voice:', error);
+    ttsRetryAt = Date.now() + 5 * 60_000;
+    console.error('TTS unavailable, using the browser voice for the next 5 minutes:', error);
     return null;
   }
 }
-
 export function useVoice(options: UseVoiceOptions = {}) {
   const {
     mode,
