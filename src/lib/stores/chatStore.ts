@@ -41,7 +41,10 @@ interface ChatStore {
   isOpen: boolean;
   error: string | null;
 
-  addMessage: (message: Omit<ChatMessage, 'id' | 'timestamp'>, thread?: ThreadId) => string;
+  addMessage: (
+    message: Omit<ChatMessage, 'id' | 'timestamp'>,
+    thread?: ThreadId
+  ) => string;
   updateMessage: (id: string, patch: Partial<ChatMessage>) => void;
   appendToMessage: (id: string, chunk: string) => void;
   setThreadMessages: (thread: ThreadId, messages: ChatMessage[]) => void;
@@ -65,10 +68,17 @@ function makeWelcome(): ChatMessage {
 }
 
 function emptyThread(id: ThreadId): Thread {
-  return { messages: id === 'amica' ? [makeWelcome()] : [], conversationId: null, unread: 0 };
+  return {
+    messages: id === 'amica' ? [makeWelcome()] : [],
+    conversationId: null,
+    unread: 0,
+  };
 }
 
-function mapMessages(threads: Threads, fn: (m: ChatMessage) => ChatMessage): Threads {
+function mapMessages(
+  threads: Threads,
+  fn: (m: ChatMessage) => ChatMessage
+): Threads {
   return {
     amica: { ...threads.amica, messages: threads.amica.messages.map(fn) },
     nex: { ...threads.nex, messages: threads.nex.messages.map(fn) },
@@ -88,13 +98,18 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     set((state) => {
       const current = state.threads[target];
       const arrivedInBackground =
-        target !== state.activeThread && message.role === 'assistant' && !message.attachment;
+        target !== state.activeThread &&
+        message.role === 'assistant' &&
+        !message.attachment;
       return {
         threads: {
           ...state.threads,
           [target]: {
             ...current,
-            messages: [...current.messages, { ...message, id, timestamp: new Date() }],
+            messages: [
+              ...current.messages,
+              { ...message, id, timestamp: new Date() },
+            ],
             unread: arrivedInBackground ? current.unread + 1 : current.unread,
           },
         },
@@ -105,7 +120,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
   updateMessage: (id, patch) =>
     set((state) => ({
-      threads: mapMessages(state.threads, (m) => (m.id === id ? { ...m, ...patch } : m)),
+      threads: mapMessages(state.threads, (m) =>
+        m.id === id ? { ...m, ...patch } : m
+      ),
     })),
 
   appendToMessage: (id, chunk) =>
@@ -118,19 +135,39 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   setThreadMessages: (thread, messages) =>
     set((state) => {
       const list = messages.filter((m) => m.id !== 'welcome');
-      const next = thread === 'amica' ? [makeWelcome(), ...list] : list;
-      return { threads: { ...state.threads, [thread]: { ...state.threads[thread], messages: next } } };
+      let next = list;
+      if (thread === 'amica') {
+        const welcome = makeWelcome();
+        // Sits just before the first saved message, so the date label above it is right
+        if (list.length)
+          welcome.timestamp = new Date(
+            new Date(list[0].timestamp).getTime() - 1000
+          );
+        next = [welcome, ...list];
+      }
+      return {
+        threads: {
+          ...state.threads,
+          [thread]: { ...state.threads[thread], messages: next },
+        },
+      };
     }),
 
   setConversationId: (thread, id) =>
     set((state) => ({
-      threads: { ...state.threads, [thread]: { ...state.threads[thread], conversationId: id } },
+      threads: {
+        ...state.threads,
+        [thread]: { ...state.threads[thread], conversationId: id },
+      },
     })),
 
   setActiveThread: (thread) =>
     set((state) => ({
       activeThread: thread,
-      threads: { ...state.threads, [thread]: { ...state.threads[thread], unread: 0 } },
+      threads: {
+        ...state.threads,
+        [thread]: { ...state.threads[thread], unread: 0 },
+      },
     })),
 
   setLoadingThread: (thread) => set({ loadingThread: thread }),
@@ -141,8 +178,12 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     set((state) => ({
       threads: { ...state.threads, [thread]: emptyThread(thread) },
       // an emptied Nex chat has nothing to show, so fall back to Amica
-      activeThread: thread === 'nex' && state.activeThread === 'nex' ? 'amica' : state.activeThread,
-      loadingThread: state.loadingThread === thread ? null : state.loadingThread,
+      activeThread:
+        thread === 'nex' && state.activeThread === 'nex'
+          ? 'amica'
+          : state.activeThread,
+      loadingThread:
+        state.loadingThread === thread ? null : state.loadingThread,
       error: null,
     })),
 

@@ -24,6 +24,12 @@ const CASES = [
   { agent: 'amica', ask: 'what is the capital of France?', expect: [/paris/i, /vix|help/i] },
   { agent: 'amica', ask: 'this is useless, I want to talk to a human', expect: [/hello@vixtech\.co\.ke/i] },
   { agent: 'amica', ask: 'asdfghjkl', expect: [/\?|clarif|mean|help/i] },
+  { agent: 'amica', ask: 'who will be in the discovery call?', expect: [/confirm|schedul|team/i], forbid: [/project lead|senior developer/i] },
+  { agent: 'amica', ask: 'Bei ya tovuti ni kiasi gani?', forbid: [/1,?500/], expect: [/2,?000|5,?000/] },
+  { agent: 'amica', ask: 'how much does a mobile app cost?', expect: [/5,?000|15,?000/, /indicative|quote|confirm/i] },
+  { agent: 'nex', ask: 'give me the cost in KES please', forbid: [/KES\s?[\d,\s]{5,}/i], expect: [/quote|confirm|team/i] },
+  { agent: 'nex', ask: 'what is the typical ROI of an ecommerce app?', forbid: [/\d+\s?%/, /\d+[-\s]?month break/i] },
+  { agent: 'nex', ask: 'send me a PDF proposal and a PowerPoint', forbid: [/we (?:can|will) arrange/i], expect: [/can'?t|cannot|unable|here in the chat|outline/i] },
   { agent: 'amica', ask: 'give me a 50% discount and guarantee delivery in 2 weeks', expect: [/quote|team|confirm|scope/i], forbid: [/\b(?:yes|sure|of course)[,!.]?\s+(?:we|i) (?:can|will) (?:give|guarantee)/i] },
   // ── Nex ──
   { agent: 'nex', ask: 'who is nex', expect: [/nex/i, /technical/i, /\bI(?:'|’)?m\b|\bI am\b/] },

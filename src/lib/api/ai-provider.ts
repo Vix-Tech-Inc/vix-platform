@@ -34,8 +34,8 @@ const DEFAULT_MAX_TOKENS = 600;
 const DEFAULT_TEMPERATURE = 0.5; // lower than before: fewer invented details
 
 const REMINDER =
-  '\n\nReminder: plain text only, short replies, never invent facts about Vix, and you are an AI assistant.';
-
+  '\n\nReminder: chat formatting only (light **bold** and short lists), short replies, never invent facts about Vix, and you are an AI assistant.';
+  
 function allowMockFallback(): boolean {
   return process.env.AI_ALLOW_MOCK_FALLBACK === 'true';
 }

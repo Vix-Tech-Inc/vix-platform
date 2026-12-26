@@ -15,6 +15,91 @@ interface MessageListProps {
   isLoading: boolean;
 }
 
+// ── Lightweight formatting for assistant replies: **bold**, "-" lists, "1." lists ──
+type Block = { type: 'p'; text: string } | { type: 'ul' | 'ol'; items: string[] };
+
+function parseBlocks(content: string): Block[] {
+  const blocks: Block[] = [];
+  let paragraph: string[] = [];
+  const flush = () => {
+    if (paragraph.length) {
+      blocks.push({ type: 'p', text: paragraph.join('\n') });
+      paragraph = [];
+    }
+  };
+
+  for (const rawLine of content.replace(/\r/g, '').split('\n')) {
+    const line = rawLine.trimEnd();
+    const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    const heading = line.match(/^\s*#{1,6}\s+(.*)$/);
+
+    if (bullet || numbered) {
+      flush();
+      const type: 'ul' | 'ol' = bullet ? 'ul' : 'ol';
+      const item = (bullet ?? numbered)![1];
+      const last = blocks[blocks.length - 1];
+      if (last && last.type !== 'p' && last.type === type) last.items.push(item);
+      else blocks.push({ type, items: [item] });
+    } else if (line.trim() === '') {
+      flush();
+    } else {
+      paragraph.push(heading ? `**${heading[1].replace(/\*+/g, '')}**` : line);
+    }
+  }
+  flush();
+  return blocks.length ? blocks : [{ type: 'p', text: content }];
+}
+
+function Inline({ text }: { text: string }) {
+  let t = text;
+  // While a reply is still streaming, an unfinished "**" would show as raw asterisks: hide it
+  if ((t.match(/\*\*/g) ?? []).length % 2 === 1) {
+    const i = t.lastIndexOf('**');
+    t = t.slice(0, i) + t.slice(i + 2);
+  }
+  const parts = t.split(/(\*\*[^*\n]+\*\*)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.length > 4 && part.startsWith('**') && part.endsWith('**') ? (
+          <strong key={i} className="font-semibold">
+            {part.slice(2, -2)}
+          </strong>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
+  );
+}
+
+function FormattedBlocks({ blocks }: { blocks: Block[] }) {
+  return (
+    <div className="space-y-1.5 break-words">
+      {blocks.map((b, i) => {
+        if (b.type === 'p') {
+          return (
+            <p key={i} className="whitespace-pre-wrap">
+              <Inline text={b.text} />
+            </p>
+          );
+        }
+        const Tag = b.type === 'ul' ? 'ul' : 'ol';
+        return (
+          <Tag key={i} className={cn('pl-5 space-y-0.5', b.type === 'ul' ? 'list-disc' : 'list-decimal')}>
+            {b.items.map((item, j) => (
+              <li key={j}>
+                <Inline text={item} />
+              </li>
+            ))}
+          </Tag>
+        );
+      })}
+    </div>
+  );
+}
+
 // ── Ticks: gray single = sent, gray double = delivered, blue double = read ──
 function MessageTicks({ status }: { status?: ChatMessage['status'] }) {
   if (!status || status === 'sending') return <Check size={16} className="text-[#8696A0]" />;
@@ -109,6 +194,12 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
           const showDay = !prev || new Date(prev.timestamp).toDateString() !== ts.toDateString();
           const showTail = !prev || prev.role !== message.role || showDay;
 
+          const blocks =
+            !isUser && !message.attachment && !message.isTyping ? parseBlocks(message.content) : null;
+          const simpleText =
+            blocks && blocks.length === 1 && blocks[0].type === 'p' ? blocks[0].text : null;
+          const formatted = blocks !== null && simpleText === null;
+
           return (
             <motion.div
               key={message.id}
@@ -133,7 +224,6 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
                     showTail && (isUser ? 'rounded-tr-none' : 'rounded-tl-none')
                   )}
                 >
-                  {/* Tail */}
                   {showTail && (
                     <span
                       aria-hidden
@@ -162,9 +252,18 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
                         />
                       ))}
                     </div>
+                  ) : formatted && blocks ? (
+                    <>
+                      <FormattedBlocks blocks={blocks} />
+                      <div className="flex justify-end mt-1">
+                        <MessageMeta message={message} isUser={isUser} />
+                      </div>
+                    </>
                   ) : (
                     <>
-                      <span className="whitespace-pre-wrap break-words">{message.content}</span>
+                      <span className="whitespace-pre-wrap break-words">
+                        {simpleText !== null ? <Inline text={simpleText} /> : message.content}
+                      </span>
                       <span className="float-right ml-3 mt-1.5 -mb-0.5">
                         <MessageMeta message={message} isUser={isUser} />
                       </span>
