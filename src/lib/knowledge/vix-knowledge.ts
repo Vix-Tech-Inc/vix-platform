@@ -7,7 +7,7 @@
 // CONFIRM: is this mailbox real and monitored? (.env.local lists info@ and admin@, not hello@)
 export const CONTACT = {
   email: 'philemon.victorodera@gmail.com',
-  phone: '+254741103341'
+  phone: '+254741103341',
   location: 'Nairobi, Kenya',
   replyTime: 'within 24 hours',
 };
