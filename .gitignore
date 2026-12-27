@@ -18,7 +18,7 @@ next-env.d.ts
 # ─── Environment Variables — NEVER commit these ───────────────
 .env
 .env.local
-.env.development
+.env.development 
 .env.development.local
 .env.test
 .env.test.local

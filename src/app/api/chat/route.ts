@@ -63,10 +63,11 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
-function errorResponse(message: string, status: number) {
+function errorResponse(message: string, status: number, visitorId?: string) {
+  const base = { 'Content-Type': 'application/json' };
   return new Response(JSON.stringify({ error: message }), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: visitorId ? responseHeaders(visitorId, base) : base,
   });
 }
 
@@ -136,6 +137,49 @@ export async function POST(request: NextRequest) {
         ? scriptedStream(amicaHandoffLine(lastUserMessage.content, !!handoffReturning))
         : streamChat(messages, { systemPromptOverride });
 
+    // The AI request starts now. Wait for its first words BEFORE answering the browser, so a
+    // failing provider becomes a clear error instead of an empty reply.
+    const generator = makeSource();
+    const firstChunkPromise = generator.next();
+    firstChunkPromise.catch(() => {}); // handled just below; avoids an early unhandled-rejection warning
+
+    let first: IteratorResult<AIStreamChunk>;
+    try {
+      first = await firstChunkPromise;
+    } catch (err) {
+      console.error(`[chat] ${provider} failed before the first token:`, err);
+      trackEvent({
+        eventType: 'chat',
+        eventName: 'provider_error',
+        properties: { provider, agent },
+        sessionId: visitorId,
+        country: location?.country,
+        countryCode: location?.countryCode,
+        language: location?.language,
+      }).catch(console.error);
+      return errorResponse(
+        'The assistant is temporarily unavailable. Please try again in a moment.',
+        503,
+        visitorId
+      );
+    }
+
+    if (first.done) {
+      console.error(`[chat] ${provider} returned an empty reply`);
+      return errorResponse('The assistant returned an empty reply. Please try again.', 503, visitorId);
+    }
+
+    const conversation = await conversationPromise;
+
+    // The provider answered, so it is now safe to keep the visitor's message
+    if (conversation && lastUserMessage?.role === 'user') {
+      saveMessage(conversation.id, {
+        role: 'user',
+        content: lastUserMessage.content,
+        language: location?.language,
+      }).catch(console.error);
+    }
+
     const encoder = new TextEncoder();
     let fullText = '';
     let cancelled = false;
@@ -149,25 +193,12 @@ export async function POST(request: NextRequest) {
 
     const readable = new ReadableStream({
       async start(controller) {
-        const generator = makeSource();
         try {
-          const firstChunk = generator.next(); // the reply starts now
-          firstChunk.catch(() => {}); // awaited below; this only avoids an early unhandled-rejection warning
-
-          const conversation = await conversationPromise;
           controller.enqueue(
             encoder.encode(`${SESSION_MARKER}${conversation?.session_id ?? ''}\n`)
           );
 
-          if (conversation && lastUserMessage?.role === 'user') {
-            saveMessage(conversation.id, {
-              role: 'user',
-              content: lastUserMessage.content,
-              language: location?.language,
-            }).catch(console.error);
-          }
-
-          let result = await firstChunk;
+          let result: IteratorResult<AIStreamChunk> = first;
           while (!result.done && !cancelled) {
             fullText += result.value.text;
             controller.enqueue(encoder.encode(result.value.text));
