@@ -5,9 +5,10 @@ export const SITE_CONFIG = {
     'Vix Technologies Incorporation offers Software Development, Data Intelligence, and AI/ML solutions for businesses across East Africa and beyond.',
   url: 'https://vixtech.co.ke',
   location: 'Nairobi, Kenya',
-  founded: '2023',
-  email: 'hello@vixtech.co.ke',
-  phone: '+254 741103341',
+  founded: '2026',
+  email: 'philemon.victorodera@gmail.com', // consider info@vixtech.co.ke, forwarded to this inbox
+  phone: '+254 741 103 341',
+  replyTime: 'within 24 hours',
 };
 
 export const LOGO = {
