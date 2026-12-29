@@ -4,14 +4,10 @@
 // Items marked CONFIRM came from internal planning documents: check them before launch.
 // ─────────────────────────────────────────────────────────────
 
-// CONFIRM: is this mailbox real and monitored? (.env.local lists info@ and admin@, not hello@)
-export const CONTACT = {
-  email: 'philemon.victorodera@gmail.com',
-  phone: '+254741103341',
-  location: 'Nairobi, Kenya',
-  replyTime: 'within 24 hours',
-};
+import { CONTACT } from '@/lib/config/contact';
 
+// Re-exported so existing imports (agent-prompts.ts) keep working
+export { CONTACT };
 // Always included in both agents' prompts. Kept compact (free-tier token limits).
 // CONFIRM: founding year, "free discovery call of about 30 minutes", every price and timeline below
 export const CORE_KNOWLEDGE = `## About Vix Technologies

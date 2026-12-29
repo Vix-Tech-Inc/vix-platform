@@ -97,7 +97,6 @@ const TECHNICAL_TRIGGERS = [
   'tech stack',
   'framework',
   'library',
-  'Nex',
   'technical operations',
   'technical specialist',
   'technical expert',

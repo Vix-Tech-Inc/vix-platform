@@ -4,6 +4,7 @@ import { useLocationStore } from '@/lib/stores/locationStore';
 import { buildApiMessages } from '@/lib/utils/chat-history';
 import { shouldHandOffToNex } from '@/lib/api/agent-routing';
 import { postChatEvent } from '@/lib/hooks/useChatSync';
+import { CONTACT } from '@/lib/config/contact';
 
 const SESSION_MARKER = '__SESSION__:';
 const IDLE_TIMEOUT_MS = 30_000; // abort if the server goes silent this long
