@@ -23,12 +23,13 @@ function friendlyError(err: unknown, timedOut: boolean): string {
   if (err instanceof ChatRequestError) {
     if (err.status === 429) return "You're sending messages a little fast. Give me a few seconds and try again.";
     if (err.status === 400) return "I couldn't process that message. Try shortening it or rephrasing.";
-    if (err.status >= 500) return 'Something went wrong on our side. Please try again, or email hello@vixtech.co.ke.';
+    if (err.status === 503) return `The assistant is unavailable right now. Please try again in a few minutes, or email ${CONTACT.email}.`;
+    if (err.status >= 500) return `Something went wrong on our side. Please try again, or email ${CONTACT.email}.`;
   }
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return 'You appear to be offline. Check your connection and try again.';
   }
-  return "I'm sorry, I ran into an issue. Please try again or contact us at hello@vixtech.co.ke.";
+  return `I'm sorry, I ran into an issue. Please try again or contact us at ${CONTACT.email}.`;
 }
 
 export function useChat() {
