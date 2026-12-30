@@ -115,7 +115,7 @@ async function withGroqModel<T>(run: (model: string) => Promise<T>): Promise<T> 
 
 async function groqClient() {
   const Groq = (await import('groq-sdk')).default;
-  return new Groq({ apiKey: process.env.GROQ_API_KEY });
+  return new Groq({ apiKey: process.env.GROQ_API_KEY?.trim() });
 }
 
 async function groqChat(messages: AIMessage[], options?: ChatOptions): Promise<AIResponse> {
@@ -225,7 +225,7 @@ async function* mockChatStream(messages: AIMessage[]): AsyncGenerator<AIStreamCh
 
 // ─── Main entry points ────────────────────────────────────────
 export async function chat(messages: AIMessage[], options?: ChatOptions): Promise<AIResponse> {
-  const provider = process.env.AI_PROVIDER || 'mock';
+    const provider = (process.env.AI_PROVIDER || 'mock').trim().toLowerCase();
   try {
     if (provider === 'groq') return await groqChat(messages, options);
     if (provider === 'claude') return await claudeChat(messages, options);
@@ -242,7 +242,7 @@ export async function* streamChat(
   messages: AIMessage[],
   options?: ChatOptions
 ): AsyncGenerator<AIStreamChunk> {
-  const provider = process.env.AI_PROVIDER || 'mock';
+  const provider = (process.env.AI_PROVIDER || 'mock').trim().toLowerCase();
   try {
     if (provider === 'groq') {
       yield* groqChatStream(messages, options);
